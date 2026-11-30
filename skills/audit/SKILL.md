@@ -1,0 +1,124 @@
+---
+name: audit
+description: Review the whole project, or the modules you pick, and record the findings. Maps the project into functional modules first when it has no map. Without the method's configuration it only reads, and writes its report outside the repository.
+argument-hint: "[module ids | most due N | all]"
+disable-model-invocation: true
+---
+
+# /audit
+
+The whole project, or the modules the developer picks, reviewed and recorded
+(COMMANDS.md, `/audit`; METHOD rules 3, 4, 6 and 7). It repairs nothing.
+
+Speak to the developer in the project's language (`language` in
+`.claude/method.json`; without it, the language the developer writes in).
+Everything written to a file is English (METHOD rule 11).
+
+The module script is `node "${CLAUDE_PLUGIN_ROOT}/tools/modules.mjs"`, the
+configuration is described in `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`, and
+each module's review follows `${CLAUDE_PLUGIN_ROOT}/skills/review-module/SKILL.md`.
+
+What the developer asked for: $ARGUMENTS
+
+## 1. The level, and where the record goes
+
+- **`.claude/method.json` exists**: its `level` (2 or 3). The record goes into
+  the project's documents, and the audit commits it. Leave other uncommitted
+  changes in the working tree alone: they may be another agent's.
+- **It does not**: level 1. Tell the developer that nothing will be written into
+  the repository. The output folder is
+  `${CLAUDE_PLUGIN_DATA}/audits/<repository folder name>-<YYYY-MM-DD>/`; if that
+  variable was not filled in, a folder of the same name in the system's temporary
+  directory. Create it, and name its full path to the developer.
+
+**Done when** the level is known and, at level 1, the output folder exists.
+
+## 2. The map
+
+- **With a configuration**: run the script with `--unclaimed`. Each file it
+  lists is given a module: propose the pattern changes, and once the developer
+  approves them, they go into `.claude/method.json` with the audit's commit.
+- **Without one** (level 1), draft it as `<output folder>/method.json`:
+  - an existing map in the repository (a document that cuts the code into
+    modules, or a script that assigns files to them) is used as it is: the same
+    IDs, names and boundaries, written as glob patterns. It is not replaced;
+  - otherwise, map the project as [mapping.md](mapping.md) says.
+
+  Then run the script with `--config <draft> --unclaimed` and correct the
+  patterns until it lists nothing and no module is flagged as owning no file.
+  Show the developer the modules (ID, name, what it covers, its entry points,
+  its number of files) and wait for their approval.
+
+**Done when** every counted file has a module, and the developer has approved the
+map.
+
+## 3. The choice
+
+Run the script (with `--config <draft>` at level 1) for each module's due
+percentage. Add each module's latest review (the map's cell, or the reports in
+the reviews folder) and its untriaged defects (the list). Show them in one table,
+the most due first.
+
+Take the choice from what the developer asked for above; without it, ask: some
+module IDs, the most due few, or all. For more than four modules, say how many
+rounds of four it takes, and confirm before starting.
+
+**Done when** the modules to review are settled.
+
+## 4. The reviews
+
+For each module chosen, one agent, up to four in one message, a round at a time.
+Each brief carries:
+
+- "Read `${CLAUDE_PLUGIN_ROOT}/skills/review-module/SKILL.md` and follow it for
+  module `<id>`, under /audit";
+- the configuration's path (`--config <draft>` at level 1), and where the report
+  goes: the output folder at level 1, the reviews folder at level 2 or 3;
+- that it edits no file but its report, and returns its summary, the report's
+  path, the list lines, the map cell and the changes to the critical paths
+  register.
+
+**The whole project** adds four agents across the modules, in the first round:
+
+- **architecture**: the layers and the direction of dependencies against the
+  project's rules and any boundary check it runs; vendor types crossing a
+  boundary; coupling that would force a rewrite;
+- **security**: authentication, who may read and write each kind of data across
+  modules, what a stranger can reach, injection, secrets in the repository;
+- **dependencies**: the manifests and lockfiles, and the ecosystem's own
+  read-only audit command where one is available (`npm audit`, `pnpm audit`,
+  `cargo audit`, `pip-audit`). Nothing is installed or upgraded;
+- **critical paths**: a proposed register (METHOD rule 7) of the places where a
+  mistake leaks another person's data, opens a credential, doubles or loses a
+  record, deletes for good, or stops production, each with its files, its tests
+  and the reviewers it needs.
+
+Their findings take the ID of the module that owns the file
+(`modules.mjs --owner <file>`).
+
+**Done when** every chosen module, and for the whole project every pass across
+them, has returned.
+
+## 5. The record
+
+**At level 1**, write `<output folder>/README.md`: the date, the commit, the
+level; a table of the modules reviewed with their findings by priority; every
+P1 in a sentence; links to each module's report and to the passes across them;
+the draft configuration; the proposed critical paths. Nothing in the repository
+changes.
+
+**At level 2 or 3**, write what the reviews returned into the shared files once:
+the list's **Untriaged** lines, the map's latest-review cells, and the register's
+changes once the developer has approved them. Then one commit of the reports and
+these files, staged by path, the message written to a file: "Modules 05, 07 and
+09 have a review: …". No code, no push.
+
+**Done when** every finding is in a report, and every defect is on the list or,
+at level 1, in the README.
+
+## 6. Tell
+
+In the project's language: the findings of each module by priority, each P1 in
+a sentence, which one to repair first, and where the record is. At level 1, say
+that nothing in the repository changed, and that `/adopt` would bring the map and
+the findings into the project.
