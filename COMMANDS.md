@@ -133,10 +133,13 @@ The whole project, or the modules the developer picks, reviewed and recorded.
 
 One module's refactoring through its lenses (rule 6 step 3, rule 16): the module
 the developer names, or the most due. Its untriaged defects and a missing review
-come first (rule 6). Then the target from the change history, the lenses in
-parallel, the synthesis, an RDR for each conflict not settled yet, and one move
-per commit, the last with `Refactored: NN`. It needs level 2 at least: its RDRs
-and the lines it puts on the list need a home in the project.
+come first (rule 6). Then the target from the change and fault history, the
+lenses in parallel with the module's accepted risks, the synthesis, an RDR for
+each conflict not settled yet, and one move per commit, the last with
+`Refactored: NN`. Last, each accepted risk the moves made cheap to close goes
+back to the developer: repaired with `Fixes:`, or kept with the new reason. It
+needs level 2 at least: its RDRs and the lines it puts on the list need a home
+in the project.
 
 Everything else (finishing a slice, a module's review and its documentation, an
 ADR or an RDR, a slice of the interface) is a skill the agent uses when the work

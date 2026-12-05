@@ -83,7 +83,8 @@ instead of a review finding thirty things a month later.
 
 - **Known defects.** *Untriaged*: what a review found and nobody has repaired.
   *Accepted risks*: each with the reason and the condition that would reopen it,
-  so the change that meets the condition finds it.
+  so the change that meets the condition finds it. Its module's refactoring
+  reads every one again (rule 6), since a move may make it cheap to close.
 - **Refactoring debt**, by module.
 - **Features and repairs.**
 
@@ -144,14 +145,23 @@ When a module is due, it goes through four steps, in this order:
       the move: the module's hotspots, where frequent change meets complexity,
       and the files that change together. Code smells point within those
       places, but a smell alone does not justify a move: removing smells was
-      found to lower how often code changes, not how often it fails.
+      found to lower how often code changes, not how often it fails. The
+      fault history counts too: faults come in bursts, in the same place and
+      in the places that change with it, recent ones more than old. So the
+      files of the module's recent `Fixes:` commits, accepted risks, partial
+      repairs and `// limit:` markers are read first. The studies counted
+      faults that were repaired; that a defect left in place marks the same
+      kind of place is this method's reading of them.
    2. **Lenses.** The design lenses read the targets in parallel, read only,
       and each proposes moves: deep modules and information hiding; small units
       and readability; coupling and economics; and safety, which names the net
       each move needs and the kinds of move that are riskier. The evidence
       behind each lens, and how strong it is, is in
-      [the research notes](docs/research/refactoring-lenses.md).
-   3. **Synthesis.** A move the lenses agree on goes into the plan. Where they
+      [the research notes](docs/research/refactoring-lenses.md). Each lens
+      is given the module's accepted risks, and says which of its moves would
+      leave one cheap to close.
+   3. **Synthesis.** A move the lenses agree on goes into the plan, and one
+      that makes an accepted risk cheap to close counts for more. Where they
       disagree, a Refactoring Decision Record settles it (rule 16): the moves it
       touches wait for it, the rest go ahead.
    4. **Moves**, one per commit, in this order of value: delete what nothing
@@ -160,6 +170,14 @@ When a module is due, it goes through four steps, in this order:
       alike may mean different things); application work out of the edge
       into use cases; ports where they belong; large files split along
       responsibilities. The last commit carries `Refactored: NN`.
+   5. **Reopen.** A move changes no behaviour, so it closes no accepted risk
+      itself, but it can leave the repair small: a rule kept in two copies,
+      which a repair reached only one of, needs one change once the two share
+      one source. Each such risk goes back to the developer, who accepted it:
+      it is repaired now, through the gate in a commit of its own with
+      `Fixes:`, which turns the expectation its characterization test pinned;
+      or it stays, with the new reason. A risk accepted because of a rule or
+      a decision, not the cost of the repair, stays as it is.
 4. **Document.** The module's chapter of `docs/technical/` is checked part by
    part against the code and written for a developer new to it, in the present
    tense. A script checks that every path and link it names exists. A docs-only
@@ -326,8 +344,8 @@ to change, which is why rule 6 allows a structural commit before a change.
 - **Fix causes, not symptoms.** Before a function changes to repair a bug, all
   its callers are found; the repair goes where the cause is, once, so every
   caller is fixed together (rule 18).
-- **Moved code takes its guards along**: validation and error handling travel
-  with the code they protect.
+- **Moved code takes its guards along**: validation, error handling and
+  `// limit:` markers travel with the code they belong to.
 - **Logic that can be wrong gets a test**: a branch, a loop, a parser, anything
   about money or permissions (rule 17).
 - **A known limit is written beside the code**:
@@ -557,6 +575,10 @@ What the first project could not settle, and the next ones should:
 - **What do the lenses cost?** A refactoring through four or five lens agents
   (rule 6) costs more than one agent's plan; whether the plan is worth it is not
   measured yet.
+- **Do accepted risks mark where faults come?** The fault-history studies
+  counted repaired faults. Whether a defect left in place predicts more around
+  it, and whether reading the risks again in a refactoring closes any, is to be
+  seen in the `Fixes:` trailers that follow.
 - **Does rule 13 help, or only slow?** A developer who defers refactoring on
   purpose writes `Deferred:` on every feature commit in a module that is due.
   Whether that record is useful or only friction is open.
@@ -625,7 +647,9 @@ from memory.
   2021); Martin, *Clean Code* (2008; 2nd ed. 2025); Muñoz Barón et al. (ESEM
   2020); Beck, *Tidy First?* (2023); Feathers, *Working Effectively with Legacy
   Code* (2004); Ellnestam & Brolund, *The Mikado Method* (2014); Bavota et al.
-  (SCAM 2012); Kim, Zimmermann & Nagappan (IEEE TSE 2014).
+  (SCAM 2012); Kim, Zimmermann & Nagappan (IEEE TSE 2014). The fault history:
+  Kim, Zimmermann, Whitehead & Zeller (ICSE 2007); Ostrand, Weyuker & Bell
+  (IEEE TSE 2005).
 - **Rule 14**: Jeffries, R. (1998). *You're NOT gonna need it!*; Fowler, M.
   (2015). *Yagni*.
 - **Rule 16**: Cockburn, A. (2005). *Hexagonal Architecture*; Metz, S. (2016).

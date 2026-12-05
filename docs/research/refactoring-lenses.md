@@ -26,7 +26,7 @@ Evidence levels used below:
 
 | Lens | The question it asks of the code | Sources | Evidence level | Citation status |
 | --- | --- | --- | --- | --- |
-| 1. Change history / hotspots | Where does change concentrate, and is the code there hard to work with? | Nagappan & Ball 2005; Tornhill 2015/2024 (+ Tornhill & Borg 2022); Graves et al. 2000 | Nagappan & Ball, Graves: empirical. Tornhill: partly empirical | Nagappan & Ball: **corrected** (what it shows). Tornhill: **corrected** (minor, the formula) |
+| 1. Change history / hotspots | Where does change concentrate, where have faults been, and is the code there hard to work with? | Nagappan & Ball 2005; Tornhill 2015/2024 (+ Tornhill & Borg 2022); Graves et al. 2000; Kim et al. 2007; Ostrand et al. 2004/2005 | Nagappan & Ball, Graves, Kim, Ostrand: empirical. Tornhill: partly empirical | Nagappan & Ball: **corrected** (what it shows). Tornhill: **corrected** (minor, the formula). Kim: correct. Ostrand 2005: bibliography only, content from the 2004 paper |
 | 2. Code smells | Which recognised design flaws does the code carry, and do they sit where change and faults happen? | Fowler 1999/2018; Khomh et al. 2012; Palomba et al. 2018; Sjøberg et al. 2013 (counter-evidence) | Fowler: school of thought. Khomh, Palomba, Sjøberg: empirical | Fowler: **corrected** (who coined "smell"). Khomh: correct (abstract only). Palomba: correct, finding **extended** |
 | 3. Deep modules / information hiding | Does each module hide a decision likely to change, behind an interface simpler than what it hides? | Parnas 1972; Ousterhout 2018/2021 | School of thought | Correct |
 | 4. Small units / readability | Can a reader understand each unit without holding too much in mind? | Martin 2008/2025; Muñoz Barón et al. 2020; Lavazza et al. 2023 | Martin: school of thought. Muñoz Barón, Lavazza: empirical (about a metric) | Martin: correct (edition to name). Muñoz Barón: citation correct, **corrected** (what it shows) |
@@ -89,6 +89,77 @@ Evidence levels used below:
   DOI [10.1145/1368088.1368114](https://doi.org/10.1145/1368088.1368114), abstract
   only) found the same on Eclipse: "process metrics are more efficient defect
   predictors than code metrics".
+
+### Kim, Zimmermann, Whitehead & Zeller, ICSE 2007 (fault history)
+
+Added 2026-12-05.
+
+- **Citation.** Sunghun Kim, Thomas Zimmermann, E. James Whitehead, Jr., Andreas
+  Zeller, "Predicting Faults from Cached History", *29th International Conference
+  on Software Engineering (ICSE '07)*, Minneapolis, 2007, pp. 489–498. DOI
+  10.1109/ICSE.2007.66 as indexed; the DOI was not resolved. Full text read.
+- **The claim.** "faults do not occur in isolation, but rather in bursts of
+  several related faults." Four localities: changed-entity ("If an entity was
+  changed recently, it will tend to introduce faults soon"), new-entity,
+  temporal ("If an entity introduced a fault recently, it will tend to introduce
+  other faults soon") and spatial ("nearby" entities, "in the sense of logical
+  coupling", that is, changed together). The authors' explanation for temporal
+  locality: programmers "make their changes based on a poor or incorrect
+  understanding, thus injecting multiple faults".
+- **Recent over cumulative.** Counting all past faults makes "sluggish
+  predictors": "entities with few, but recent faults ... are more likely exposed
+  to new faults than entities with many old faults."
+- **Sample and method.** Seven open source projects (Apache HTTP 1.3,
+  Subversion, PostgreSQL, Mozilla, JEdit, Columba, Eclipse; for Mozilla and
+  Eclipse one module each), more than 200,000 revisions. Faults located through
+  bug-introducing changes traced back from fixes, not through the fixes alone.
+- **Findings.** A cache of 10% of the files held 73%–95% of later faults; at the
+  level of functions and methods, 46%–72%.
+- **Limits the authors state.** Possibly unrepresentative systems, chosen
+  because their fixes could be identified from the change log (a selection
+  bias); all open source; only a subset of faults found ("typically 40%-60% of
+  those reported in bug tracking systems"); an entity's history is lost when it
+  is renamed.
+- **Evidence level.** Empirical.
+
+### Ostrand, Weyuker & Bell, 2004 workshop paper and IEEE TSE 2005 (fault history)
+
+Added 2026-12-05.
+
+- **Citation.** Thomas J. Ostrand, Elaine J. Weyuker, Robert M. Bell,
+  "Predicting the Location and Number of Faults in Large Software Systems", *IEEE
+  Transactions on Software Engineering* 31(4):340–355, 2005: confirmed by the
+  reference list of Kim et al. 2007 and by dblp's listing; **its text was not
+  read**. Kim et al. report it selected 20% of files holding 71–93% of later
+  faults. What was read is the authors' earlier paper on the same system, "Using
+  Static Analysis to Determine Where to Focus Dynamic Testing Effort" (AT&T Labs
+  – Research), hosted by the Workshop on Dynamic Analysis (WODA) 2004; its venue
+  is printed nowhere in the text.
+- **Sample and method (2004 paper).** An industrial inventory tracking system,
+  twelve quarterly releases; 12,501 file-release observations; a negative
+  binomial regression on the log of lines of code, whether the file is new,
+  changed or unchanged, its age, "the square root of the number of faults in the
+  previous release", program type and release. Predictions for each release used
+  only the releases before it.
+- **Findings (2004 paper).** The top 20% of files predicted held 71%–85% of a
+  release's faults, 80% on average. On its own, the previous release's faults
+  explained 26.3% of the dispersion, less than size (58.0%) or change status
+  (45.5%). Changed files had about 2.90 times the faults of unchanged files with
+  otherwise similar characteristics. "change history before the prior release
+  was not needed in our models".
+- **Evidence level.** Empirical, one industrial system.
+
+### What the fault history tells a refactoring
+
+Where faults were, more come, and recent ones say more than old ones. In a
+module, the files of its recent `Fixes:` commits, and the files that change
+together with them, are where a hotspot is most likely real. Prior faults
+predict, but less than size and recent change, so they rank targets alongside
+the change history, not instead of it. Both studies counted faults that had been
+found and repaired. A known defect left in place, an accepted risk, marks the
+same kind of place, a change made on an incomplete understanding, but no study
+here measured that; reading it so is the method's own step, and an open question
+(METHOD, "Open questions").
 
 ### Tornhill, *Your Code as a Crime Scene*
 
@@ -711,6 +782,9 @@ et al., SCAM 2012; Hunt & Thomas 1999 (the 2019 edition narrows DRY).
   Lavazza et al. 2023, Di Penta et al. 2020, Ferreira et al. 2025: abstracts only;
   any number not quoted above from those abstracts is unverified.
 - The Rule of Three's wording in *Refactoring*: secondary sources only.
+- Ostrand, Weyuker & Bell, IEEE TSE 2005: not read; its content is known through
+  the 2004 paper on the same system and the summary in Kim et al. 2007. Its DOI
+  was not checked.
 - Cockburn & Garrido de Paz, *Hexagonal Architecture Explained* (2024): not checked.
 
 ## Sources
@@ -720,6 +794,9 @@ Lens 1
 - Nagappan, N., Ball, T. (2005). Use of relative code churn measures to predict system defect density. ICSE 2005, 284–292. <https://doi.org/10.1145/1062455.1062514>; Microsoft Research page <https://www.microsoft.com/en-us/research/?p=151819>
 - Graves, T. L., Karr, A. F., Marron, J. S., Siy, H. (2000). Predicting fault incidence using software change history. IEEE TSE 26(7), 653–661. <https://doi.org/10.1109/32.859533>
 - Moser, R., Pedrycz, W., Succi, G. (2008). A comparative analysis of the efficiency of change metrics and static code attributes for defect prediction. ICSE 2008, 181–190. <https://doi.org/10.1145/1368088.1368114>
+- Kim, S., Zimmermann, T., Whitehead, E. J., Jr., Zeller, A. (2007). Predicting Faults from Cached History. ICSE 2007, 489–498. DOI 10.1109/ICSE.2007.66; <https://www.st.cs.uni-saarland.de/edu/softmine2007/Papers/kim-icse-2007.pdf>
+- Ostrand, T. J., Weyuker, E. J., Bell, R. M. (2005). Predicting the Location and Number of Faults in Large Software Systems. IEEE TSE 31(4), 340–355.
+- Ostrand, T. J., Weyuker, E. J., Bell, R. M. (2004). Using Static Analysis to Determine Where to Focus Dynamic Testing Effort. Workshop on Dynamic Analysis (WODA 2004). <https://www.cs.virginia.edu/woda/papers/ostrand.pdf>
 - Tornhill, A. (2015). Your Code as a Crime Scene. Pragmatic Bookshelf. <https://pragprog.com/titles/atcrime/your-code-as-a-crime-scene/>
 - Tornhill, A. (2024). Your Code as a Crime Scene, Second Edition. Pragmatic Bookshelf. <https://pragprog.com/titles/atcrime2/your-code-as-a-crime-scene-second-edition/>
 - Tornhill, A. (2016). Software (r)Evolution – Part 1: Predict Maintenance Problems in Large Codebases. <https://adamtornhill.com/articles/software-revolution/part1/index.html>
