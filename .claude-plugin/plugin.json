@@ -1,6 +1,6 @@
 {
   "name": "gabor-code",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "An engineering method for Claude Code: every change through one gate, decay measured per module, debt that only goes down.",
   "author": {
     "name": "GaborKovesdi"

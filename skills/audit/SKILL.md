@@ -113,12 +113,18 @@ changes once the developer has approved them. Then one commit of the reports and
 these files, staged by path, the message written to a file: "Modules 05, 07 and
 09 have a review: …". No code, no push.
 
-**Done when** every finding is in a report, and every defect is on the list or,
-at level 1, in the README.
+**At every level**, draw the blueprint last, so it shows the findings just
+recorded: `node "${CLAUDE_PLUGIN_ROOT}/tools/blueprint.mjs" --config <the
+configuration> --out <folder>`, into the output folder at level 1 (the README
+links it), and at level 2 or 3 where the `blueprint` skill keeps them.
+
+**Done when** every finding is in a report, every defect is on the list or, at
+level 1, in the README, and the blueprint is drawn.
 
 ## 6. Tell
 
 In the project's language: the findings of each module by priority, each P1 in
-a sentence, which one to repair first, and where the record is. At level 1, say
+a sentence, which one to repair first, and where the record and the blueprint
+are. At level 1, say
 that nothing in the repository changed, and that `/adopt` would bring the map and
 the findings into the project.

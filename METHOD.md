@@ -495,6 +495,15 @@ behind a pointer. A step in a skill ends on a criterion an agent can check:
 A rule repeated in a skill drifts from its source. A skill cites the rule
 ("CLAUDE.md rule 4", "METHOD 7") and adds only the procedure.
 
+The **blueprint** is a view of all of this, not a place: one HTML page, dated
+and stamped with its commit, that shows the modules and which of them change
+together, how far each is due, where change concentrates in it, and its
+findings, accepted risks, critical points, review and chapter, each linked to
+its file. A script draws it from the configuration, the state documents and the
+history, so it cannot drift from them and is never edited. It is kept outside
+the repository, one page per drawing: an earlier one shows how the code stood
+on its date.
+
 ## Roles
 
 - **The developer** decides what is built, accepts risks and decisions (ADRs,

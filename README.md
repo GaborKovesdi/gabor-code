@@ -15,6 +15,7 @@ tried on a real project before the next.
 | Part | Rules | Status |
 | --- | --- | --- |
 | `/audit`, the `review-module` skill, `tools/modules.mjs` | 3, 4, 5, 6 (review) | 0.2.0 |
+| The `blueprint` skill, `tools/blueprint.mjs`: the dated page of the modules and their state | Where knowledge lives | 0.3.0 |
 | `finish-slice` and the reviewer agents | 2 | planned |
 | Hooks and checks: health, command guard, critical paths, ratchet, language, the stop | 5, 7, 8, 9, 11, 12, 13 | planned |
 | `adr`, `rdr`, `document-module` | 6 (document), 10, 16 | planned |
@@ -59,13 +60,14 @@ docs/             the configuration (configuration.md) and the research behind
 skills/           the commands the developer starts: adopt, plan, audit,
                   refactor; the skills the agent uses when the work calls
                   for them: finish-slice, review-module, document-module,
-                  adr, rdr, ui-slice
+                  adr, rdr, ui-slice, blueprint
 agents/           generic reviewers: architecture, security, tests, intent
 hooks/            the health report at session start, the command guard, the
                   notice when a critical path is edited
 tools/            the scripts, which /adopt also copies into a project
-                  (health, modules, critical paths, ratchet, language, fast
-                  check), so the pre-commit hook and CI run them without Claude
+                  (health, modules, blueprint, critical paths, ratchet,
+                  language, fast check), so the pre-commit hook and CI run
+                  them without Claude
 templates/        the CLAUDE.md skeleton, .claude/method.json, the state
                   documents, the pre-commit hook
 ```
@@ -73,7 +75,8 @@ templates/        the CLAUDE.md skeleton, .claude/method.json, the state
 Skills, agents and hooks come from the plugin, so an update reaches every
 project. The hooks run only the plugin's own scripts, which read the project's
 configuration as data, and do nothing in a project without one. The plugin's
-scripts send nothing over the network. `/audit` of a whole project may run the
+scripts send nothing over the network, and the blueprint page loads nothing
+from it. `/audit` of a whole project may run the
 project's own read-only dependency audit (`npm audit`, `pnpm audit`,
 `cargo audit`, `pip-audit`), which asks that ecosystem's registry about the
 project's dependencies.

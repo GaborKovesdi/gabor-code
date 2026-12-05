@@ -10,7 +10,8 @@
  * naming it (`Documented:` with --docs); before it has one, the configuration's
  * `since`, or the first commit. A module is due once the commits that changed it
  * since reach the threshold, or once the lines they changed reach the given
- * share of its size.
+ * share of its size. A module with a `chapter` is documented in that module's
+ * chapter, so with --docs its files count toward that module.
  *
  *   node modules.mjs [--docs]            every module, the most due first
  *   node modules.mjs [--docs] <id>       one module's files, the most changed
@@ -20,12 +21,14 @@
  *   node modules.mjs --self-test         checks this script on a scratch repository
  *
  * Every form takes `--config <file>`. Needs Node 22.5 or later (path.matchesGlob).
+ * blueprint.mjs imports the counting from here.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 if (typeof posix.matchesGlob !== 'function') {
   console.error('modules.mjs needs Node 22.5 or later, for path.matchesGlob.');
@@ -34,14 +37,18 @@ if (typeof posix.matchesGlob !== 'function') {
 
 const DEFAULT_THRESHOLDS = { commits: 30, share: 1, docsCommits: 20, docsShare: 0.5 };
 
-const git = (...args) =>
+export const git = (...args) =>
   execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
-const lines = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
-const matches = (file, globs) => globs.some((glob) => posix.matchesGlob(file, glob));
+export const lines = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+export const matches = (file, globs) => globs.some((glob) => posix.matchesGlob(file, glob));
 
 /** The path a file has now, from numstat's `a/{old => new}/b` or `old => new`. */
 const currentPath = (path) =>
   path.replace(/\{[^{}]* => ([^{}]*)\}/, '$1').replace(/^.* => /, '').replace('//', '/');
+
+/** The path a renamed file had before, from the same forms. */
+const previousPath = (path) =>
+  path.replace(/\{([^{}]*) => [^{}]*\}/, '$1').replace(/ => .*$/, '').replace('//', '/');
 
 /** Lines of a text file; a binary or missing file counts as none. */
 const lineCount = (file) => {
@@ -56,7 +63,7 @@ const lineCount = (file) => {
 };
 
 /** The configuration, checked, so a mistake is named instead of miscounted. */
-const readConfig = (text, source) => {
+export const readConfig = (text, source) => {
   let config;
   try {
     config = JSON.parse(text);
@@ -84,6 +91,12 @@ const readConfig = (text, source) => {
     if (typeof module.name !== 'string' || module.name === '') fail(`module ${module.id} needs a name`);
     if (!globs(module.paths, `module ${module.id}'s paths`)?.length) fail(`module ${module.id} needs at least one path pattern`);
   }
+  for (const module of config.modules) {
+    if (module.chapter === undefined) continue;
+    const host = config.modules.find((candidate) => candidate.id === module.chapter);
+    if (!host || host === module) fail(`module ${module.id}'s chapter must be another module's id`);
+    if (host.chapter !== undefined) fail(`module ${module.id}'s chapter, ${host.id}, has a chapter of its own`);
+  }
   const thresholds = { ...DEFAULT_THRESHOLDS, ...(config.thresholds ?? {}) };
   for (const [key, value] of Object.entries(thresholds)) {
     if (!(typeof value === 'number' && value > 0)) fail(`thresholds.${key} must be a positive number`);
@@ -94,24 +107,35 @@ const readConfig = (text, source) => {
     exclude: globs(config.exclude, '`exclude`') ?? [],
     since: config.since,
     thresholds,
-    modules: config.modules.map(({ id, name, paths }) => ({ id, name, paths })),
+    modules: config.modules.map(({ id, name, paths, chapter }) => ({ id, name, paths, ...(chapter ? { chapter } : {}) })),
   };
 };
 
 /** Each module's files, and its commits and changed lines since its last pass. */
-const measure = (config, docs) => {
+export const measure = (config, docs) => {
   const trailer = docs ? 'Documented' : 'Refactored';
   const commitsDue = docs ? config.thresholds.docsCommits : config.thresholds.commits;
   const shareDue = docs ? config.thresholds.docsShare : config.thresholds.share;
   const modules = config.modules.map((module) => ({ ...module, files: new Map(), commits: new Set(), changed: 0 }));
-  const counted = (file) => matches(file, config.include) && !matches(file, config.exclude);
-  const ownerOf = (file) => modules.find((module) => matches(file, module.paths));
+  // Remembered per path: the history names the same files thousands of times.
+  const remember = (find) => {
+    const known = new Map();
+    return (file) => {
+      if (!known.has(file)) known.set(file, find(file));
+      return known.get(file);
+    };
+  };
+  const counted = remember((file) => matches(file, config.include) && !matches(file, config.exclude));
+  const ownerOf = remember((file) => modules.find((module) => matches(file, module.paths)));
+  // The module a file's changes count toward: its owner, or for the
+  // documentation, the module whose chapter covers it.
+  const countsFor = (owner) => (docs && owner?.chapter ? modules.find((module) => module.id === owner.chapter) : owner);
 
   const unclaimed = [];
   for (const file of lines(git('ls-files'))) {
     if (!counted(file)) continue;
-    const owner = ownerOf(file);
-    if (owner) owner.files.set(file, { lines: lineCount(file), changed: 0 });
+    const owner = countsFor(ownerOf(file));
+    if (owner) owner.files.set(file, { lines: lineCount(file), changed: 0, commits: 0 });
     else unclaimed.push(file);
   }
 
@@ -138,20 +162,29 @@ const measure = (config, docs) => {
     module.baseDate = git('show', '-s', '--format=%as', module.base).trim();
   }
 
+  // Newest first, so a rename is seen before the commits under the older path,
+  // and a file's own counts follow it across renames. A module's counts stay
+  // with the path each commit changed.
+  const renamedTo = new Map();
   const log = git('log', '--no-merges', '--numstat', '--format=%x00%H', `${start}..HEAD`);
   for (const entry of log.split('\0').filter(Boolean)) {
     const [commit, ...changes] = entry.trim().split('\n');
     for (const change of changes.filter(Boolean)) {
       const [added, deleted, path] = change.split('\t');
       const file = currentPath(path);
+      const now = renamedTo.get(file) ?? file;
+      if (path.includes(' => ')) renamedTo.set(previousPath(path), now);
       if (!counted(file)) continue;
-      const module = ownerOf(file);
+      const module = countsFor(ownerOf(file));
       if (!module || !commitsAfter(module.base).has(commit)) continue;
       const changed = (Number(added) || 0) + (Number(deleted) || 0);
       module.commits.add(commit);
       module.changed += changed;
-      const owned = module.files.get(file);
-      if (owned) owned.changed += changed;
+      const owned = module.files.get(now);
+      if (owned) {
+        owned.changed += changed;
+        owned.commits += 1;
+      }
     }
   }
 
@@ -160,7 +193,15 @@ const measure = (config, docs) => {
     const bySize = module.lines > 0 ? module.changed / (module.lines * shareDue) : 0;
     module.due = Math.max(module.commits.size / commitsDue, bySize);
   }
-  return { modules, unclaimed, ownerOf, counted, commitsDue, shareDue };
+  return {
+    modules: docs ? modules.filter((module) => !module.chapter) : modules,
+    unclaimed,
+    ownerOf,
+    counted,
+    commitsDue,
+    shareDue,
+    start,
+  };
 };
 
 const number = (value) => value.toLocaleString('en-GB');
@@ -187,6 +228,8 @@ const run = (args, configPath) => {
   }
   if (chosen) {
     const module = modules.find((candidate) => candidate.id === chosen);
+    const hosted = config.modules.find((candidate) => candidate.id === chosen)?.chapter;
+    if (!module && hosted) throw new Error(`Module ${chosen} is documented in module ${hosted}'s chapter: --docs ${hosted}.`);
     if (!module) throw new Error(`No module ${chosen}; the ids are ${modules.map((m) => m.id).join(', ')}.`);
     console.log(`${module.id} ${module.name}: changed since ${module.baseDate} (${module.base.slice(0, 7)})\n`);
     console.log(`${'Changed'.padStart(8)} ${'Lines'.padStart(6)}  File`);
@@ -274,6 +317,7 @@ const selfTest = () => {
     assert.deepEqual([...a.files.keys()], ['a/w.ts']);
     assert.equal(a.lines, 12);
     assert.equal(a.changed, 2, 'the rename changes no line');
+    assert.equal(a.files.get('a/w.ts').commits, 2, 'a file counts the commits that changed it, across its rename');
     assert.equal(a.commits.size, 2, 'the growth and the rename');
     assert.equal(a.due, 1);
     assert.equal(b.commits.size, 1, 'only the commit after its pass');
@@ -282,6 +326,26 @@ const selfTest = () => {
 
     const docs = measure(config, true).modules[1];
     assert.equal(docs.commits.size, 2, 'no Documented: trailer, so counted from the first commit');
+
+    const shared = readConfig(
+      JSON.stringify({
+        include: ['a/**', 'b/**'],
+        modules: [
+          { id: 'a', name: 'Module a', paths: ['a/**'] },
+          { id: 'b', name: 'Module b', chapter: 'a', paths: ['b/**'] },
+        ],
+      }),
+      'self-test',
+    );
+    const [chapter, ...others] = measure(shared, true).modules;
+    assert.deepEqual(others, [], 'a module documented in another chapter is not listed with --docs');
+    assert.deepEqual([...chapter.files.keys()], ['a/w.ts', 'b/y.ts'], 'its files count toward the chapter');
+    assert.equal(chapter.commits.size, 4, "the chapter counts both modules' commits");
+    assert.equal(measure(shared, false).modules.length, 2, 'the refactoring counts each module on its own');
+    assert.throws(
+      () => readConfig('{"modules": [{"id": "a", "name": "A", "chapter": "c", "paths": ["a/**"]}]}', 'x'),
+      /another module's id/,
+    );
 
     const loose = readConfig(JSON.stringify({ modules: [{ id: 'a', name: 'Module a', paths: ['a/**'] }] }), 'self-test');
     assert.deepEqual(measure(loose, false).unclaimed, ['b/y.ts', 'c/z.ts', 'docs/notes.md']);
@@ -294,6 +358,9 @@ const selfTest = () => {
     assert.equal(currentPath('src/{a => b}/c.ts'), 'src/b/c.ts');
     assert.equal(currentPath('src/{a => }/c.ts'), 'src/c.ts');
     assert.equal(currentPath('a.ts => b.ts'), 'b.ts');
+    assert.equal(previousPath('src/{a => b}/c.ts'), 'src/a/c.ts');
+    assert.equal(previousPath('src/{ => a}/c.ts'), 'src/c.ts');
+    assert.equal(previousPath('a.ts => b.ts'), 'a.ts');
     console.log('modules.mjs self-test passed.');
   } finally {
     process.chdir(home);
@@ -302,7 +369,8 @@ const selfTest = () => {
 };
 
 const argv = process.argv.slice(2);
-try {
+const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) try {
   if (argv.includes('--self-test')) {
     selfTest();
   } else {

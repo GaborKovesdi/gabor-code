@@ -127,7 +127,8 @@ The whole project, or the modules the developer picks, reviewed and recorded.
    and a proposal for the critical paths register (rule 7).
 4. **The record**: the reports, the findings with their IDs on the list, the
    map's latest-review cells; one commit, and no repairs. At level 1 it is one
-   report outside the repository, and nothing is committed.
+   report outside the repository, and nothing is committed. Last, the blueprint
+   is drawn, so it shows what was just found.
 
 ## /refactor
 
@@ -142,5 +143,5 @@ needs level 2 at least: its RDRs and the lines it puts on the list need a home
 in the project.
 
 Everything else (finishing a slice, a module's review and its documentation, an
-ADR or an RDR, a slice of the interface) is a skill the agent uses when the work
-calls for it.
+ADR or an RDR, a slice of the interface, the blueprint) is a skill the agent uses
+when the work calls for it.

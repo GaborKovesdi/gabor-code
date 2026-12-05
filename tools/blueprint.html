@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --ground: #163a63;
+    --ground-deep: #102c4d;
+    --ink: #e8f0f9;
+    --ink-2: #a9c2dd;
+    --ink-3: #7896b8;
+    --hair: rgba(232, 240, 249, 0.18);
+    --hair-strong: rgba(232, 240, 249, 0.42);
+    --amber: #fca311;
+    --red: #ff8b7b;
+    --draft: "Bahnschrift", "DIN Alternate", "D-DIN", "Barlow", "Roboto Condensed", system-ui, sans-serif;
+    --code: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--ground);
+    background-image:
+      linear-gradient(rgba(232, 240, 249, 0.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232, 240, 249, 0.075) 1px, transparent 1px),
+      linear-gradient(rgba(232, 240, 249, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232, 240, 249, 0.035) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    font: 15px/1.5 var(--draft);
+    font-variant-numeric: tabular-nums;
+  }
+  a { color: inherit; text-decoration-color: var(--hair-strong); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--amber); }
+  code, .path { font-family: var(--code); font-size: 0.86em; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  button { font: inherit; color: inherit; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 16px; top: 16px; z-index: 5; background: var(--ground-deep); padding: 8px 12px; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 20px 36px 0;
+  }
+  .brand .mark { width: 34px; height: 34px; flex: none; }
+  .brand .wordmark { font-size: 21px; font-weight: 600; font-stretch: condensed; letter-spacing: 0.01em; }
+  .brand .kind { font-size: 21px; font-weight: 300; font-stretch: condensed; color: var(--ink-2); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    grid-template-areas: "plate sheet" "table sheet" "refs sheet" "footer sheet";
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0 28px;
+    padding: 14px 28px 28px;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+
+  /* The drawing: a sheet with a double frame, the plan, a legend and a title block. */
+  .plate {
+    grid-area: plate;
+    align-self: start;
+    border: 1px solid var(--hair-strong);
+    outline: 1px solid var(--hair);
+    outline-offset: 7px;
+    margin: 8px;
+    background: rgba(16, 44, 77, 0.35);
+  }
+  .plate svg { display: block; width: 100%; height: auto; }
+  .strip { display: flex; justify-content: space-between; align-items: stretch; border-top: 1px solid var(--hair-strong); }
+  .legend {
+    padding: 12px 18px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .legend .swatch { display: inline-block; width: 22px; height: 0; border-top: 3px solid currentColor; vertical-align: middle; margin-right: 6px; }
+  .legend .line { display: inline-block; width: 22px; border-top: 1px solid var(--ink-2); vertical-align: middle; margin-right: 6px; }
+
+  .titleblock {
+    flex: 0 0 340px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    border-left: 1px solid var(--hair-strong);
+    background: var(--ground-deep);
+    font-size: 13px;
+  }
+  .titleblock > div { padding: 6px 10px 7px; border-top: 1px solid var(--hair); }
+  .titleblock > div:nth-child(even) { border-left: 1px solid var(--hair); }
+  .titleblock .wide { grid-column: 1 / -1; border-left: 0 !important; }
+  .titleblock .name { border-top: 0; padding: 8px 12px 6px; }
+  .titleblock .name strong {
+    display: block;
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 300;
+    font-stretch: condensed;
+    letter-spacing: 0.01em;
+  }
+  .titleblock .label { display: block; color: var(--ink-2); font-size: 11.5px; }
+  .titleblock .note { color: var(--ink-2); font-size: 12px; line-height: 1.4; }
+  .titleblock fieldset { border: 0; margin: 0; padding: 0; }
+  .titleblock legend { padding: 0; color: var(--ink-2); font-size: 11.5px; }
+  .titleblock label { margin-right: 12px; white-space: nowrap; cursor: pointer; }
+  .titleblock input { accent-color: var(--amber); margin: 0 4px 0 0; vertical-align: -1px; }
+
+  /* The plan */
+  .edge { stroke: var(--ink); fill: none; stroke-linecap: round; transition: stroke-opacity 160ms; }
+  .plan.focused .edge { stroke-opacity: 0.05 !important; }
+  .plan.focused .edge.near { stroke-opacity: 0.85 !important; stroke: var(--amber); }
+  .edge-count { font-size: 11px; fill: var(--amber); paint-order: stroke; stroke: var(--ground); stroke-width: 4px; display: none; }
+  .plan.focused .edge-count.near { display: block; }
+  .node { cursor: pointer; outline: none; }
+  .node .body { fill: var(--ground-deep); stroke: var(--ink-2); stroke-width: 1; }
+  .node .track { fill: none; stroke: var(--hair); stroke-width: 3; }
+  .node .gauge { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: butt; }
+  .node text { paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
+  .node .id { font-size: 13px; font-weight: 600; fill: var(--ink); text-anchor: middle; dominant-baseline: central; stroke: var(--ground-deep); }
+  .node .name { font-size: 12.5px; fill: var(--ink-2); font-stretch: condensed; }
+  .node .due { font-size: 12px; font-weight: 600; fill: currentColor; }
+  .edge.weak { display: none; }
+  .plan.focused .edge.weak.near { display: inline; }
+  .node:hover .body, .node:focus-visible .body { stroke: var(--ink); stroke-width: 2; }
+  .node:focus-visible .body { stroke: var(--amber); stroke-width: 3; }
+  .node.selected .body { stroke: var(--amber); stroke-width: 2.5; }
+  .plan.focused .node:not(.selected):not(.near) { opacity: 0.45; }
+  .calm { color: var(--ink-2); }
+  .due-1 { color: var(--amber); }
+  .due-2 { color: var(--red); }
+
+  /* The module sheet beside the drawing */
+  .sheet {
+    grid-area: sheet;
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    margin-top: 8px;
+    padding: 18px 20px 24px;
+    background: var(--ground-deep);
+    border: 1px solid var(--hair-strong);
+  }
+  .sheet h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 400; font-stretch: condensed; }
+  .sheet .id-tag { font-size: 15px; color: var(--ink-2); font-weight: 600; }
+  .sheet h3 { margin: 22px 0 8px; font-size: 15px; font-weight: 600; border-bottom: 1px solid var(--hair); padding-bottom: 4px; }
+  .sheet p { margin: 6px 0; }
+  .sheet .muted, .muted { color: var(--ink-2); }
+  .meter { margin-top: 12px; }
+  .meter .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .meter .figure { font-size: 22px; font-weight: 600; }
+  .bar { position: relative; height: 6px; background: var(--hair); margin: 4px 0 3px; }
+  .bar > span { position: absolute; inset: 0 auto 0 0; background: currentColor; }
+  .bar > i { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--ink); }
+  .meter small { color: var(--ink-2); font-size: 12.5px; }
+
+  .files { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .files th { text-align: right; font-weight: 400; color: var(--ink-2); font-size: 12px; padding: 0 0 4px 8px; }
+  .files th:first-child { text-align: left; padding-left: 0; }
+  .files td { padding: 3px 0 3px 8px; text-align: right; border-top: 1px solid var(--hair); vertical-align: top; }
+  .files td:first-child { text-align: left; padding-left: 0; }
+  .files .path { font-size: 12.5px; text-decoration: none; }
+  .files .path:hover .base { text-decoration: underline; text-decoration-color: var(--amber); }
+  .files .dir { display: block; color: var(--ink-2); font-size: 11px; overflow-wrap: anywhere; }
+  .files .base { overflow-wrap: anywhere; }
+
+  .finding { border-top: 1px solid var(--hair); padding: 6px 0; }
+  .finding summary { cursor: pointer; list-style: none; }
+  .finding summary::-webkit-details-marker { display: none; }
+  .finding summary::before { content: "+"; display: inline-block; width: 14px; color: var(--ink-3); }
+  .finding[open] summary::before { content: "\2212"; }
+  .finding .fid { font-weight: 600; margin-right: 6px; }
+  .finding .prio { font-weight: 600; margin-right: 6px; }
+  .finding .full { margin: 6px 0 2px 14px; color: var(--ink-2); font-size: 13.5px; }
+  .finding .reopen { margin: 4px 0 0 14px; font-size: 13px; color: var(--ink-2); }
+  .finding .reopen b { color: var(--ink); font-weight: 600; }
+  .p1 { color: var(--red); }
+  .p2 { color: var(--amber); }
+  .p3 { color: var(--ink-2); }
+
+  .point { border-top: 1px solid var(--hair); padding: 6px 0; }
+  .point .fid { font-weight: 600; margin-right: 6px; color: var(--red); }
+  .point ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
+  .pairs { list-style: none; padding: 0; margin: 0; }
+  .pairs li { display: flex; justify-content: space-between; border-top: 1px solid var(--hair); padding: 3px 0; }
+  .link-button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--hair-strong); text-underline-offset: 3px; }
+  .link-button:hover { text-decoration-color: var(--amber); }
+  .patterns { font-size: 12px; columns: 2; column-gap: 16px; padding-left: 16px; margin: 6px 0; }
+  .facts { list-style: none; padding: 0; margin: 12px 0 0; }
+  .facts li { padding: 5px 0; border-top: 1px solid var(--hair); }
+  .facts b { font-size: 19px; font-weight: 600; margin-right: 6px; }
+
+  /* The module table */
+  .table-section { grid-area: table; margin-top: 40px; }
+  .table-section h2, .refs h2 { font-size: 24px; font-weight: 400; font-stretch: condensed; margin: 0 0 10px; }
+  .table-wrap { overflow-x: auto; }
+  table.modules { width: 100%; border-collapse: collapse; font-size: 14px; background: rgba(16, 44, 77, 0.55); }
+  table.modules th { font-weight: 400; color: var(--ink-2); font-size: 12.5px; text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--hair-strong); white-space: nowrap; }
+  table.modules th:first-child { text-align: left; }
+  table.modules th button { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+  table.modules th[aria-sort] button { color: var(--ink); }
+  table.modules th[aria-sort="descending"] button::after { content: " \2193"; }
+  table.modules th[aria-sort="ascending"] button::after { content: " \2191"; }
+  table.modules td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+  table.modules td:first-child { text-align: left; white-space: normal; }
+  table.modules tr.selected td { background: rgba(252, 163, 17, 0.09); }
+  table.modules .mid { font-weight: 600; color: var(--ink-2); margin-right: 8px; }
+  .cell-bar { display: inline-flex; align-items: center; gap: 8px; }
+  .cell-bar .bar { width: 90px; margin: 0; }
+  .zero { color: var(--ink-3); }
+
+  .refs { grid-area: refs; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 40px; }
+  .refs ol, .refs ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .refs li { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; padding: 5px 0; border-top: 1px solid var(--hair); }
+  .refs .num { color: var(--ink-2); font-weight: 600; }
+  .refs .when { color: var(--ink-2); font-size: 12.5px; }
+  footer { grid-area: footer; align-self: start; margin-top: 36px; color: var(--ink-2); font-size: 12.5px; border-top: 1px solid var(--hair); padding-top: 10px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .drawing .edge { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 900ms ease-out forwards; animation-delay: var(--delay); }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; grid-template-areas: "plate" "sheet" "table" "refs" "footer"; grid-template-rows: none; padding: 14px; }
+    .brand { padding: 14px 22px 0; }
+    .sheet { position: static; max-height: none; margin-top: 28px; }
+    .strip { flex-direction: column; }
+    .titleblock { flex: none; border-left: 0; border-top: 1px solid var(--hair-strong); }
+    .refs { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#modules">Skip to the module table</a>
+<header class="brand">
+  <!-- The plugin's icon (.claude-plugin/icon.png), drawn with the same geometry. -->
+  <svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true">
+    <rect width="1024" height="1024" rx="230" fill="#14213d"/>
+    <path fill="#fca311" d="M764.8 299.9A330 330 0 1 0 842 512H726A214 214 0 1 1 675.9 374.4Z"/>
+    <path fill="#fca311" d="M530 512H842A330 330 0 0 1 824.3 618.7H530Z"/>
+  </svg>
+  <span class="wordmark">gabor-code</span>
+  <span class="kind">blueprint</span>
+</header>
+<div class="layout">
+  <section class="plate" aria-label="Plan of the modules">
+    <svg id="plan" class="plan drawing" viewBox="0 0 1000 620" role="group" aria-label="Modules, placed near those they change together with"></svg>
+    <div class="strip">
+    <div class="legend" aria-hidden="true">
+      <div><span class="swatch calm"></span>Refactoring under 100% due; the ring fills at 200%</div>
+      <div><span class="swatch due-1"></span>Due</div>
+      <div><span class="swatch due-2"></span>More than 150% due</div>
+      <div><span class="line"></span>Changed in the same commits; the thicker, the more often</div>
+      <div>The larger the circle, the more lines the module has</div>
+    </div>
+    <div class="titleblock">
+      <div class="name wide"><span class="label">Project</span><strong id="tb-project"></strong></div>
+      <div><span class="label">Drawn</span><span id="tb-drawn"></span></div>
+      <div><span class="label">Commit</span><span id="tb-commit"></span></div>
+      <div><span class="label">Counted from</span><span id="tb-start"></span></div>
+      <div><span class="label">Modules</span><span id="tb-modules"></span></div>
+      <div class="wide note" id="tb-note"></div>
+      <div class="wide" id="tb-links"></div>
+    </div>
+    </div>
+  </section>
+
+  <aside class="sheet" id="sheet" aria-live="polite"></aside>
+
+  <section class="table-section" id="modules">
+    <h2>Modules</h2>
+    <div class="table-wrap"><table class="modules" id="table"></table></div>
+  </section>
+
+  <section class="refs">
+    <div><h2>Decisions</h2><ol id="decisions"></ol></div>
+    <div><h2>Reviews and documents</h2><ul id="reviews"></ul></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script id="data" type="application/json">__BLUEPRINT_DATA__</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const byId = new Map(data.modules.map((m) => [m.id, m]));
+  const svgNS = 'http://www.w3.org/2000/svg';
+  let linkMode = 'editor';
+  let selected = null;
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  const number = (n) => n.toLocaleString('en-GB');
+  const percent = (due) => `${Math.round(due * 100)}%`;
+  const level = (due) => (due >= 1.5 ? 'due-2' : due >= 1 ? 'due-1' : 'calm');
+  const href = (path) => {
+    if (linkMode === 'remote' && data.remote) {
+      return data.remote.template.replace('{path}', path.split('/').map(encodeURIComponent).join('/'));
+    }
+    return `vscode://file/${encodeURI(`${data.root}/${path}`)}`;
+  };
+  const fileLink = (path, text) => `<a class="path" data-path="${esc(path)}" href="${esc(href(path))}">${text ?? esc(path)}</a>`;
+  const splitPath = (path) => {
+    const at = path.lastIndexOf('/');
+    return at < 0
+      ? `<span class="base">${esc(path)}</span>`
+      : `<span class="dir">${esc(path.slice(0, at + 1))}</span><span class="base">${esc(path.slice(at + 1))}</span>`;
+  };
+
+  const findingsOf = (id) => data.findings.filter((f) => f.modules.includes(id));
+  const pointsOf = (id) => data.points.filter((p) => p.modules[id]);
+  const counts = (id) => {
+    const open = findingsOf(id).filter((f) => f.kind === 'untriaged');
+    return {
+      P1: open.filter((f) => f.priority === 'P1').length,
+      P2: open.filter((f) => f.priority === 'P2').length,
+      P3: open.filter((f) => f.priority !== 'P1' && f.priority !== 'P2').length,
+      risks: findingsOf(id).filter((f) => f.kind === 'accepted').length,
+      points: pointsOf(id).length,
+    };
+  };
+
+  /* The title block */
+  document.getElementById('tb-project').textContent = data.project;
+  document.getElementById('tb-drawn').textContent = data.drawn;
+  document.getElementById('tb-commit').textContent = `${data.commit.slice(0, 7)} on ${data.branch}`;
+  document.getElementById('tb-start').textContent = `${data.start.date}, ${data.start.commit}`;
+  const dueCount = data.modules.filter((m) => m.refactor.due >= 1).length;
+  document.getElementById('tb-modules').textContent = `${data.modules.length}, ${dueCount} due`;
+  const t = data.thresholds;
+  document.getElementById('tb-note').innerHTML =
+    `Due at 100%: ${t.commits} commits since the module's last pass, or changed lines equal to ${t.share === 1 ? 'its size' : `${t.share * 100}% of its size`}.` +
+    (data.uncommitted ? ` ${data.uncommitted} files had changes not yet committed when this was drawn.` : '') +
+    (data.unclaimed ? ` <span class="due-2">${data.unclaimed} files belong to no module.</span>` : '');
+  document.getElementById('tb-links').innerHTML = `<fieldset><legend>Open files</legend>
+      <label><input type="radio" name="links" value="editor" checked>in the editor</label>
+      ${data.remote ? `<label><input type="radio" name="links" value="remote">on ${esc(data.remote.name)} at ${data.commit.slice(0, 7)}</label>` : ''}
+    </fieldset>`;
+  document.querySelectorAll('input[name="links"]').forEach((input) => input.addEventListener('change', () => {
+    linkMode = input.value;
+    document.querySelectorAll('a[data-path]').forEach((a) => { a.href = href(a.dataset.path); });
+  }));
+
+  /* The plan */
+  const plan = document.getElementById('plan');
+  const el = (name, attrs, parent) => {
+    const node = document.createElementNS(svgNS, name);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    parent.appendChild(node);
+    return node;
+  };
+  const edgesLayer = el('g', {}, plan);
+  const countsLayer = el('g', {}, plan);
+  const nodesLayer = el('g', {}, plan);
+  const strongest = Math.max(1, ...data.edges.map((e) => e.count));
+  // The strong ties are always drawn; the weaker ones only beside a module picked.
+  const shown = data.edges.filter((e) => e.count >= 2);
+  shown.forEach((e, i) => {
+    const a = byId.get(e.a);
+    const b = byId.get(e.b);
+    const w = e.count / strongest;
+    const length = Math.hypot(a.x - b.x, a.y - b.y);
+    const line = el('line', {
+      class: `edge${w < 0.18 ? ' weak' : ''}`, x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      'stroke-width': (0.6 + 4.4 * w).toFixed(2),
+      'stroke-opacity': (0.14 + 0.5 * w).toFixed(2),
+      style: `--len:${length.toFixed(0)};--delay:${(i * 18).toFixed(0)}ms`,
+      'data-a': e.a, 'data-b': e.b,
+    }, edgesLayer);
+    line.appendChild(document.createElementNS(svgNS, 'title')).textContent = `${e.a} and ${e.b}: ${e.count} commits together`;
+    const label = el('text', { class: 'edge-count', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, 'text-anchor': 'middle', 'data-a': e.a, 'data-b': e.b }, countsLayer);
+    label.textContent = e.count;
+  });
+
+  // Each label goes where it covers least: beside, above or below its circle,
+  // the larger modules choosing first. Widths are estimated from the text.
+  const charWidth = 6.2;
+  const boxes = data.modules.map((m) => ({ x: m.x - m.r - 5, y: m.y - m.r - 5, w: 2 * m.r + 10, h: 2 * m.r + 10 }));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const shortName = (m) => (m.name.length > 26 ? `${m.name.slice(0, 25).trimEnd()}…` : m.name);
+  const labelAt = new Map();
+  for (const m of [...data.modules].sort((a, b) => b.r - a.r)) {
+    const w = Math.max(shortName(m).length, 5) * charWidth;
+    const h = 30;
+    const gap = m.r + 9;
+    const options = [
+      { side: 'right', box: { x: m.x + gap, y: m.y - 14, w, h } },
+      { side: 'left', box: { x: m.x - gap - w, y: m.y - 14, w, h } },
+      { side: 'below', box: { x: m.x - w / 2, y: m.y + gap - 2, w, h } },
+      { side: 'above', box: { x: m.x - w / 2, y: m.y - gap - h + 2, w, h } },
+    ];
+    const cost = ({ box }) => boxes.reduce((sum, other) => sum + overlap(box, other), 0)
+      + (box.x < 4 || box.x + box.w > 996 || box.y < 4 || box.y + box.h > 616 ? 1e6 : 0);
+    const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    labelAt.set(m.id, best.side);
+    boxes.push(best.box);
+  }
+
+  for (const m of data.modules) {
+    const g = el('g', {
+      class: 'node', tabindex: '0', role: 'button', 'data-id': m.id,
+      'aria-label': `${m.id} ${m.name}, refactoring ${percent(m.refactor.due)} due`,
+      transform: `translate(${m.x} ${m.y})`,
+    }, nodesLayer);
+    el('circle', { class: 'track', r: m.r + 5 }, g);
+    const circumference = 2 * Math.PI * (m.r + 5);
+    const filled = Math.min(m.refactor.due, 2) / 2 * circumference;
+    el('circle', {
+      class: `gauge ${level(m.refactor.due)}`, r: m.r + 5,
+      'stroke-dasharray': `${filled.toFixed(1)} ${circumference.toFixed(1)}`,
+      transform: 'rotate(-90)',
+    }, g);
+    el('circle', { class: 'body', r: m.r }, g);
+    el('text', { class: 'id' }, g).textContent = m.id;
+    const side = labelAt.get(m.id);
+    const gap = m.r + 9;
+    const [lx, ly, anchor] = {
+      right: [gap, -2, 'start'],
+      left: [-gap, -2, 'end'],
+      below: [0, gap + 9, 'middle'],
+      above: [0, -gap - 15, 'middle'],
+    }[side];
+    const text = el('text', { x: lx, y: ly, 'text-anchor': anchor }, g);
+    el('tspan', { class: 'name', x: lx }, text).textContent = shortName(m);
+    el('tspan', { class: `due ${level(m.refactor.due)}`, x: lx, dy: '1.25em' }, text).textContent = percent(m.refactor.due);
+    g.addEventListener('click', () => select(m.id));
+    g.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(m.id); }
+    });
+  }
+  setTimeout(() => plan.classList.remove('drawing'), 2000);
+
+  /* The sheet */
+  const sheet = document.getElementById('sheet');
+  const meter = (title, due, detail) => `
+    <div class="meter ${level(due)}">
+      <div class="row"><span>${title}</span><span class="figure">${percent(due)}</span></div>
+      <div class="bar"><span style="width:${Math.min(due / 3, 1) * 100}%"></span><i style="left:${100 / 3}%" title="100%"></i></div>
+      <small>${detail}</small>
+    </div>`;
+  const findingHtml = (f) => {
+    const ids = f.ids.join(', ');
+    const priority = f.priority ? `<span class="prio ${f.priority.toLowerCase()}">${f.priority}</span>` : '';
+    const others = f.modules.filter((id) => id !== selected);
+    const rest = f.text.length > f.summary.length + 4 ? `<p class="full">${inline(f.text)}</p>` : '';
+    const reopen = f.reopen ? `<p class="reopen"><b>Reopens</b> ${inline(f.reopen.replace(/^Reopen\s*/, ''))}</p>` : '';
+    const also = others.length ? `<p class="reopen">Also in ${others.map((id) => `<button class="link-button" data-go="${esc(id)}">${esc(id)}</button>`).join(', ')}</p>` : '';
+    return `<details class="finding"><summary><span class="fid">${esc(ids)}</span>${priority}${inline(f.summary)}</summary>${rest}${reopen}${also}</details>`;
+  };
+  const group = (title, list, empty) => list.length
+    ? `<h3>${title} <span class="muted">${list.length}</span></h3>${list.map(findingHtml).join('')}`
+    : (empty ? `<h3>${title}</h3><p class="muted">${empty}</p>` : '');
+
+  const renderModule = (m) => {
+    const findings = findingsOf(m.id);
+    const order = { P1: 0, P2: 1, P3: 2 };
+    const open = findings.filter((f) => f.kind === 'untriaged').sort((a, b) => (order[a.priority] ?? 3) - (order[b.priority] ?? 3));
+    const other = findings.filter((f) => f.kind === 'other');
+    const otherLabel = other[0]?.label ?? '';
+    const docs = m.docs.sharedWith
+      ? `<p class="muted" style="margin-top:12px">Documented in the chapter of module ${esc(m.docs.sharedWith)}.</p>`
+      : meter('Documentation', m.docs.due, `${m.docs.commits} commits, ${number(m.docs.changed)} changed lines since ${m.docs.since}`);
+    const pairs = data.edges.filter((e) => e.a === m.id || e.b === m.id).slice(0, 6);
+    const points = pointsOf(m.id);
+    sheet.innerHTML = `
+      <span class="id-tag">Module ${esc(m.id)}</span>
+      <h2>${esc(m.name)}</h2>
+      <p class="muted">${number(m.files)} files, ${number(m.lines)} lines</p>
+      ${meter('Refactoring', m.refactor.due, `${m.refactor.commits} commits, ${number(m.refactor.changed)} changed lines since ${m.refactor.since} (${m.refactor.sinceCommit})`)}
+      ${docs}
+      ${m.hotspots.length ? `<h3>Where change concentrates</h3>
+        <table class="files"><thead><tr><th>File</th><th>Commits</th><th>Changed</th><th>Lines</th></tr></thead><tbody>
+        ${m.hotspots.map((h) => `<tr><td>${fileLink(h.path, splitPath(h.path))}</td><td>${h.commits}</td><td>${number(h.changed)}</td><td>${number(h.lines)}</td></tr>`).join('')}
+        </tbody></table>` : ''}
+      ${group('Open findings', open, 'None on the list.')}
+      ${group('Accepted risks', findings.filter((f) => f.kind === 'accepted'))}
+      ${other.length ? group(esc(otherLabel), other) : ''}
+      ${group('Refactoring debt', findings.filter((f) => f.kind === 'debt'))}
+      ${points.length ? `<h3>Critical points <span class="muted">${points.length}</span></h3>${points.map((p) => `
+        <div class="point"><span class="fid">${esc(p.id)}</span>${esc(p.title)}
+        <ul>${p.modules[m.id].map((path) => `<li>${fileLink(path)}</li>`).join('')}</ul></div>`).join('')}` : ''}
+      ${pairs.length ? `<h3>Changes together with</h3><ul class="pairs">${pairs.map((e) => {
+        const other = byId.get(e.a === m.id ? e.b : e.a);
+        return `<li><button class="link-button" data-go="${esc(other.id)}">${esc(other.id)} ${esc(other.name)}</button><span class="muted">${e.count} commits</span></li>`;
+      }).join('')}</ul>` : ''}
+      <h3>Reports</h3>
+      <p>${m.review ? `Review: ${fileLink(m.review.path, esc(m.review.title))} <span class="muted">${m.review.date ?? ''}</span>` : '<span class="muted">No review report yet.</span>'}</p>
+      <p>${m.chapter ? `Chapter: ${fileLink(m.chapter.path, esc(m.chapter.title))} <span class="muted">${m.chapter.date ?? ''}</span>` : '<span class="muted">No chapter of its own.</span>'}</p>
+      <details><summary class="muted" style="cursor:pointer;margin-top:14px">Its ${m.paths.length} path patterns</summary>
+        <ul class="patterns">${m.paths.map((p) => `<li><code>${esc(p)}</code></li>`).join('')}</ul></details>`;
+    sheet.scrollTop = 0;
+  };
+
+  const renderOverview = () => {
+    const open = data.findings.filter((f) => f.kind === 'untriaged');
+    const p1 = open.filter((f) => f.priority === 'P1').length;
+    const docsDue = data.modules.filter((m) => !m.docs.sharedWith && m.docs.due >= 1).length;
+    const most = [...data.modules].sort((a, b) => b.refactor.due - a.refactor.due).slice(0, 6);
+    sheet.innerHTML = `
+      <h2>Pick a module</h2>
+      <p class="muted">On the plan or in the table. Modules that change in the same commits are drawn near each other.</p>
+      <ul class="facts">
+        <li><b class="${dueCount ? 'due-1' : ''}">${dueCount}</b>of ${data.modules.length} modules due for refactoring</li>
+        <li><b>${docsDue}</b>chapters of the documentation due</li>
+        <li><b class="${p1 ? 'due-2' : ''}">${open.length}</b>open findings, ${p1 ? `<span class="due-2">${p1} of them P1</span>` : 'none of them P1'}</li>
+        <li><b>${data.findings.filter((f) => f.kind === 'accepted').length}</b>accepted risks</li>
+        <li><b>${data.points.length}</b>critical points</li>
+      </ul>
+      <h3>Most due</h3>
+      <ul class="pairs">${most.map((m) => `<li><button class="link-button" data-go="${esc(m.id)}">${esc(m.id)} ${esc(m.name)}</button><span class="${level(m.refactor.due)}">${percent(m.refactor.due)}</span></li>`).join('')}</ul>`;
+  };
+
+  function select(id) {
+    selected = id && byId.has(id) ? id : null;
+    plan.classList.toggle('focused', Boolean(selected));
+    const near = new Set();
+    plan.querySelectorAll('.edge, .edge-count').forEach((e) => {
+      const on = selected && (e.dataset.a === selected || e.dataset.b === selected);
+      e.classList.toggle('near', Boolean(on));
+      if (on) { near.add(e.dataset.a); near.add(e.dataset.b); }
+    });
+    plan.querySelectorAll('.node').forEach((n) => {
+      n.classList.toggle('selected', n.dataset.id === selected);
+      n.classList.toggle('near', near.has(n.dataset.id));
+      n.setAttribute('aria-pressed', String(n.dataset.id === selected));
+    });
+    document.querySelectorAll('#table tbody tr').forEach((tr) => tr.classList.toggle('selected', tr.dataset.id === selected));
+    if (selected) renderModule(byId.get(selected)); else renderOverview();
+    history.replaceState(null, '', selected ? `#m-${selected}` : location.pathname);
+  }
+
+  sheet.addEventListener('click', (event) => {
+    const go = event.target.closest('[data-go]');
+    if (go) select(go.dataset.go);
+  });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') select(null); });
+
+  /* The module table */
+  const columns = [
+    { key: 'name', title: 'Module', value: (m) => m.id, cell: (m) => `<button class="link-button" data-go="${esc(m.id)}"><span class="mid">${esc(m.id)}</span>${esc(m.name)}</button>` },
+    { key: 'files', title: 'Files', value: (m) => m.files, cell: (m) => number(m.files) },
+    { key: 'lines', title: 'Lines', value: (m) => m.lines, cell: (m) => number(m.lines) },
+    { key: 'refactor', title: 'Refactoring', value: (m) => m.refactor.due, cell: (m) => barCell(m.refactor.due) },
+    { key: 'docs', title: 'Documentation', value: (m) => (m.docs.sharedWith ? -1 : m.docs.due), cell: (m) => (m.docs.sharedWith ? `<span class="zero">in ${esc(m.docs.sharedWith)}</span>` : barCell(m.docs.due)) },
+    { key: 'open', title: 'Open findings', value: (m) => { const c = counts(m.id); return c.P1 * 1e6 + c.P2 * 1e3 + c.P3; }, cell: (m) => {
+      const c = counts(m.id);
+      const parts = [['P1', c.P1], ['P2', c.P2], ['P3', c.P3]].filter(([, n]) => n).map(([p, n]) => `<span class="${p.toLowerCase()}">${n} ${p}</span>`);
+      return parts.length ? parts.join(', ') : '<span class="zero">none</span>';
+    } },
+    { key: 'risks', title: 'Accepted risks', value: (m) => counts(m.id).risks, cell: (m) => counts(m.id).risks || '<span class="zero">0</span>' },
+    { key: 'points', title: 'Critical points', value: (m) => counts(m.id).points, cell: (m) => counts(m.id).points || '<span class="zero">0</span>' },
+    { key: 'review', title: 'Last review', value: (m) => m.review?.date ?? '', cell: (m) => m.review?.date ?? '<span class="zero">none</span>' },
+  ];
+  const barCell = (due) => `<span class="cell-bar ${level(due)}"><span class="bar"><span style="width:${Math.min(due / 3, 1) * 100}%"></span><i style="left:${100 / 3}%"></i></span>${percent(due)}</span>`;
+  let sortKey = 'refactor';
+  let sortDir = -1;
+  const table = document.getElementById('table');
+  const renderTable = () => {
+    const column = columns.find((c) => c.key === sortKey);
+    const rows = [...data.modules].sort((a, b) => {
+      const x = column.value(a);
+      const y = column.value(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+    });
+    table.innerHTML = `<thead><tr>${columns.map((c) => `<th scope="col"${c.key === sortKey ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><button data-sort="${c.key}">${c.title}</button></th>`).join('')}</tr></thead>
+      <tbody>${rows.map((m) => `<tr data-id="${esc(m.id)}"${m.id === selected ? ' class="selected"' : ''}>${columns.map((c) => `<td>${c.cell(m)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  };
+  table.addEventListener('click', (event) => {
+    const sort = event.target.closest('[data-sort]');
+    if (sort) {
+      if (sortKey === sort.dataset.sort) sortDir = -sortDir; else { sortKey = sort.dataset.sort; sortDir = sortKey === 'name' ? 1 : -1; }
+      renderTable();
+      return;
+    }
+    const go = event.target.closest('[data-go]');
+    if (go) {
+      select(go.dataset.go);
+      // Beside the table the sheet is in view already; below it, it is not.
+      if (matchMedia('(max-width: 1100px)').matches) sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  renderTable();
+
+  /* Decisions and reviews */
+  const decisions = [...data.decisions.map((d) => ({ ...d, kind: 'ADR' })), ...data.refactoringDecisions.map((d) => ({ ...d, kind: 'RDR' }))];
+  document.getElementById('decisions').innerHTML = decisions.length
+    ? decisions.map((d) => `<li><span class="num">${d.kind} ${esc(d.prefix)}</span><span>${fileLink(d.path, esc(d.title.replace(/^(ADR|RDR)-?\d+:\s*/, '')))}</span><span class="when">${esc(d.status ?? '')}</span></li>`).join('')
+    : '<li class="muted">No decision records.</li>';
+  const documents = [
+    data.map && { path: data.map, title: 'The functional map', date: '' },
+    data.openWork && { path: data.openWork, title: 'Open work, the one list', date: '' },
+    data.criticalPaths && { path: data.criticalPaths, title: 'Critical paths', date: '' },
+    ...data.reviews,
+  ].filter(Boolean);
+  document.getElementById('reviews').innerHTML = documents
+    .map((d) => `<li><span class="num"></span><span>${fileLink(d.path, esc(d.title))}</span><span class="when">${esc(d.date ?? '')}</span></li>`).join('');
+
+  document.getElementById('footer').innerHTML =
+    `Drawn by blueprint.mjs from the method's configuration, the state documents and git, at ${data.commit.slice(0, 7)}. ` +
+    `Lines on the plan count the commits since ${data.start.date} that changed two to ${data.widestCommit} modules; the weakest pairs are left out. ` +
+    'It is generated, so it is never edited: change the sources and draw it again.';
+
+  const fromHash = /^#m-(.+)$/.exec(location.hash)?.[1];
+  select(fromHash ? decodeURIComponent(fromHash) : null);
+})();
+</script>
+</body>
+</html>

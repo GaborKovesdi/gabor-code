@@ -31,7 +31,9 @@ of the plugin that use them (README, Status).
   },
   "modules": [
     { "id": "01", "name": "Sign-in and account security", "paths": ["apps/web/src/app/(auth)/**", "**/session*", "**/password*"] },
-    { "id": "02", "name": "Billing and invoices", "paths": ["apps/web/src/app/billing/**", "**/invoice*", "**/invoice*/**"] }
+    { "id": "02", "name": "Billing and invoices", "paths": ["apps/web/src/app/billing/**", "**/invoice*", "**/invoice*/**"] },
+    { "id": "03", "name": "Legal pages and consent", "chapter": "04", "paths": ["apps/web/src/app/(legal)/**", "**/consent*"] },
+    { "id": "04", "name": "Shared web shell", "paths": ["apps/web/**"] }
   ]
 }
 ```
@@ -64,7 +66,11 @@ of the plugin that use them (README, Status).
   calls it something else, names it here instead of moving it.
 - **`modules`** (METHOD rule 4): the functional modules, each with a stable `id`
   (letters, digits and hyphens; two digits by convention), a `name`, and the
-  glob patterns of its `paths`.
+  glob patterns of its `paths`. A module too small for a chapter of its own
+  names the module whose chapter covers it in `chapter`: its refactoring is
+  counted on its own, its documentation with that module's (`--docs`), so a
+  change to it brings that chapter closer to due. That module cannot have a
+  `chapter` itself.
 
 ## How a file finds its module
 
@@ -93,6 +99,7 @@ node "<plugin>/tools/modules.mjs"               every module, the most due first
 node "<plugin>/tools/modules.mjs" 05            one module's files
 node "<plugin>/tools/modules.mjs" --unclaimed   the files no module claims
 node "<plugin>/tools/modules.mjs" --self-test   the script itself, on a scratch repository
+node "<plugin>/tools/blueprint.mjs" --out <dir> the blueprint, drawn from all of it
 ```
 
 A module that owns no file is flagged too: a pattern that stopped matching would
