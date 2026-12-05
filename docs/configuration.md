@@ -70,7 +70,8 @@ of the plugin that use them (README, Status).
   lives"). The defaults are those shown; a project that keeps one elsewhere, or
   calls it something else, names it here instead of moving it.
 - **`modules`** (METHOD rule 4): the functional modules, each with a stable `id`
-  (letters, digits and hyphens; two digits by convention), a `name`, and the
+  (letters and digits, so that a finding's ID, `M05-04`, reads one way; two
+  digits by convention), a `name`, and the
   glob patterns of its `paths`. A module too small for a chapter of its own
   names the module whose chapter covers it in `chapter`: its refactoring is
   counted on its own, its documentation with that module's (`--docs`), so a

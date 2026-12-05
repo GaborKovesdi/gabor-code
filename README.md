@@ -1,11 +1,12 @@
 # gabor-code
 
-**An engineering method for Claude Code: every change through one gate, decay measured per module, debt that only goes down.**
+**Steer AI coding agents on a product that has to last: the agents write the code, you decide, and the code's health is measured, not guessed.**
 
 The gabor-code method, and a Claude Code plugin that carries it from one project
 to the next. [METHOD.md](METHOD.md) is the method, its rules numbered;
 [COMMANDS.md](COMMANDS.md) is the four commands that put it to work; everything
-else here is how a project follows it.
+else here is how a project follows it. Every change passes one gate, decay is
+measured per module, and debt only goes down.
 
 It is for whoever steers the work while the agents write the code: an
 architect, or a product owner who knows the trade's language but decides on the
@@ -30,7 +31,25 @@ tried on a real project before the next.
 | `ui-slice` | 15 | planned |
 | `/adopt` | all, by level | planned |
 
-The scripts need Node 22.5 or later.
+The scripts need Node 22.5 or later, whatever the project's own stack.
+
+## Where it fits
+
+The method reads git history and path patterns, not a language, so the stack
+does not matter. The kind of project does:
+
+- **A product that has to last, with several agents on it**, is what it was made
+  for: a service, a business system, an extension of an ERP, a desktop or mobile
+  app, a library.
+- **A prototype, or a project of a few dozen commits**: level 1 at most. Decay is
+  measured from history, and there is not enough of it yet.
+- **Notebooks and data pipelines**: weakly. Their behaviour is in the data, and a
+  notebook's JSON inflates the line counts.
+- **One system across several repositories**: each repository on its own; the
+  contracts between them are not seen.
+- **A team of several leads**: not worked out yet (METHOD, Open questions).
+
+So far it has been tried on one project, a TypeScript monorepo.
 
 ## Installing
 
@@ -64,20 +83,18 @@ METHOD.md         the method, its rules numbered for citing ("METHOD 7")
 COMMANDS.md       the steps of /adopt, /plan, /audit and /refactor
 docs/             the configuration (configuration.md) and the research behind
                   the rules (research/)
-skills/           the commands the lead starts: adopt, plan, audit,
-                  refactor; the skills the agent uses when the work calls
-                  for them: finish-slice, review-module, document-module,
-                  adr, rdr, ui-slice, blueprint
-agents/           generic reviewers: architecture, security, tests, intent
-hooks/            the health report at session start, the command guard, the
-                  notice when a critical path is edited
-tools/            the scripts, which /adopt also copies into a project
-                  (health, modules, blueprint, critical paths, ratchet,
-                  language, fast check), so the pre-commit hook and CI run
-                  them without Claude
-templates/        the CLAUDE.md skeleton, .claude/method.json, the state
-                  documents, the pre-commit hook
+skills/           audit, the command the lead starts; review-module and
+                  blueprint, the skills the agent uses when the work calls
+                  for them
+tools/            the scripts: modules, blueprint
 ```
+
+To come, as the Status table says: the other commands and skills (adopt, plan,
+refactor, finish-slice, document-module, adr, rdr, ui-slice); `agents/`, the
+generic reviewers; `hooks/`, the health report, the command guard and the
+notice on a critical path; more scripts, which `/adopt` copies into a project
+so that its pre-commit hook and CI run them without Claude; and `templates/`,
+the CLAUDE.md skeleton, the configuration and the state documents.
 
 Skills, agents and hooks come from the plugin, so an update reaches every
 project. The hooks run only the plugin's own scripts, which read the project's

@@ -42,7 +42,8 @@ body, when there is one, says why.
 - Trailers record what the commit does to the state the method keeps:
   `Fixes: M05-04` (a known defect repaired), `Refactored: 05` and
   `Documented: 05` (a module's pass completed, which restarts its count),
-  `Refs: <key>` (continues planned work).
+  `Refs: <key>` (continues planned work: the issue or the plan it belongs to,
+  where the project keys them).
 - Pushing and deploying are the lead's call.
 
 ### 2. Every slice passes the same gate
@@ -62,9 +63,12 @@ However small it looked, every change ends the same way, before its commit:
    building agent: it carries the whole task in its context, they carry only the
    diff.
 3. **Triage**:
-   - **P1** blocks the commit: data lost, another account's data read or
-     written, authentication bypassed, a secret or personal data in a log, a
-     security rule of the project broken. A P1 in the change is repaired now and
+   - **P1** blocks the commit. It is the harm that cannot be taken back:
+     another person's data read or written; authentication bypassed or a
+     credential opened; data lost, or wrong for good (a record doubled or
+     lost, a sum posted wrong, rows deleted); a secret or personal data in a
+     log; production unable to start; a security rule of the project broken.
+     A P1 in the change is repaired now and
      the reviewer looks at the repair: it is never committed and never listed. A
      P1 a review finds in code already committed goes at the top of the list
      (rule 3).
@@ -94,14 +98,20 @@ the list in the commit that repairs it, which carries `Fixes: M05-04`. An
 untriaged defect comes before new features in its module: repair it, or accept
 it with the lead.
 
+A defect's line is `- **M05-04** · P2 · 05 — <one sentence> ([report](<link>))`,
+under `## Known defects`, in `### Untriaged` or `### Accepted risks`. An
+accepted risk's line adds `Accepted on <date>: <the reason>. Reopen when <the
+condition>.` A refactoring proposal's line, under `## Refactoring debt`, has no
+priority. The blueprint reads the list in this shape.
+
 The list holds open work only. What was done is in the commits; a feature's
 detail lives in its own spec, linked from its line.
 
 ### 4. The code is cut into functional modules
 
-A module is a capability a person uses, followed through every layer it touches
-(page, route, use case, repository, schema, background work), not a package or
-a folder. Every file belongs to exactly one module, by path patterns kept as data
+A module is a capability a person, or another system, uses, followed through
+every layer it touches (page, route, use case, repository, schema, background
+work), not a package or a folder. Every file belongs to exactly one module, by path patterns kept as data
 in the project's configuration.
 
 - Module IDs (`05`) are stable, and every review, refactoring, chapter of the
@@ -180,9 +190,11 @@ When a module is due, it goes through four steps, in this order:
       or it stays, with the new reason. A risk accepted because of a rule or
       a decision, not the cost of the repair, stays as it is.
 4. **Document.** The module's chapter of `docs/technical/` is checked part by
-   part against the code and written for a developer new to it, in the present
-   tense. A script checks that every path and link it names exists. A docs-only
-   commit, `Documented: NN`.
+   part against the code, in the present tense, for two readers. It opens with
+   what the module does for the people who use it: what they can do, the rules
+   it holds them to, what it does not do, in words an owner follows (rule 19).
+   Then how it is built, for a developer new to it. A script checks that every
+   path and link it names exists. A docs-only commit, `Documented: NN`.
 
 Refactoring without a review is moving what is wrong. A review without a list is
 forgotten.
@@ -196,10 +208,10 @@ carries no `Refactored:` trailer, since the module has not had its pass.
 
 ### 7. Critical paths get stricter rules
 
-`docs/critical-paths.md` names the places where a small mistake is expensive:
-another person's data read or written, a credential opened or leaked, a record
-doubled or lost, rows deleted for good, production not starting. Each entry has
-its files, its net (the tests that guard it) and its reviewers.
+`docs/critical-paths.md` names the places where a small mistake would be a P1
+(rule 2): another person's data read or written, a credential opened or leaked,
+a record doubled or lost, rows deleted for good, production not starting. Each
+entry has its files, its net (the tests that guard it) and its reviewers.
 
 A change to one of them:
 
@@ -368,7 +380,9 @@ for a direction, and the project's own skill for its design system.
 
 - **A direction before code.** The project's design system (tokens, type,
   spacing, components) where there is one; for a new product, a direction chosen
-  on purpose, not the templated default.
+  on purpose, not the templated default. Where the platform draws the interface
+  (an ERP's pages, a native dialog), the platform's own guidelines are the
+  design system.
 - **The house components first.** Reuse still holds: a component of the design
   system beats a native widget and a one-off. What is not held back is the
   finish.
@@ -376,9 +390,9 @@ for a direction, and the project's own skill for its design system.
   narrow screen, light and dark, keyboard and screen reader, and motion that
   respects reduced motion.
 - **Seen, not assumed.** A slice of the interface passes the gate only after it
-  was looked at: screenshots at a narrow and a wide width, in both themes, with
-  seeded accounts rather than real data. Tests prove the behaviour; only looking
-  proves the design.
+  was looked at: screenshots at a narrow and a wide width, in each theme the
+  product has, with seeded accounts rather than real data. Tests prove the
+  behaviour; only looking proves the design.
 - The shared building blocks (styles, tokens, components) are a module of their
   own (rule 4), so their decay is counted like any other.
 
@@ -509,6 +523,10 @@ either role.
     in their terms, never left out;
   - every finding carries its effect in plain words: who is affected, and what
     they would see or lose (rule 6). That is what an owner hears first.
+- **What the product does is written down for the owner too**: each module's
+  chapter opens with it in plain words (rule 6, Document), and the map names
+  each module by what a person can do with it. The owner knows the product
+  from these, not only from the conversation.
 - **Every agent knows the role.** It is written where every agent reads it,
   the project's `CLAUDE.md`, not only in the configuration, so a skill that is
   not the method's, a domain skill or another plugin's, speaks at the same

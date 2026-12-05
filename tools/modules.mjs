@@ -84,7 +84,7 @@ export const readConfig = (text, source) => {
   if (!Array.isArray(config?.modules) || config.modules.length === 0) fail('`modules` must list at least one module');
   const ids = new Set();
   for (const [index, module] of config.modules.entries()) {
-    if (typeof module?.id !== 'string' || !/^[A-Za-z0-9-]+$/.test(module.id)) {
+    if (typeof module?.id !== 'string' || !/^[A-Za-z0-9]+$/.test(module.id)) {
       fail(`modules[${index}].id must be a short id such as "05"`);
     }
     if (ids.has(module.id)) fail(`the module id ${module.id} is used twice`);
@@ -353,6 +353,7 @@ const selfTest = () => {
     assert.deepEqual(measure(loose, false).unclaimed, ['b/y.ts', 'c/z.ts', 'docs/notes.md']);
 
     assert.throws(() => readConfig('{"modules": []}', 'x'), /at least one module/);
+    assert.throws(() => readConfig('{"modules": [{"id": "core-api", "name": "A", "paths": ["a/**"]}]}', 'x'), /short id/);
     assert.throws(() => readConfig('{"role": "developer", "modules": [{"id": "a", "name": "A", "paths": ["a/**"]}]}', 'x'), /role/);
     assert.throws(
       () => readConfig('{"modules": [{"id": "a", "name": "A", "paths": ["a/**"]}, {"id": "a", "name": "B", "paths": ["b/**"]}]}', 'x'),

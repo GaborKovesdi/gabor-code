@@ -77,10 +77,12 @@ to storage and back, or the report says which could not be and why.
 
 - **ID**: the module's next free number after every ID in its reports and on
   the list: `M05-04`, or `M05-01` for a module never reviewed.
-- **Priority** (METHOD rule 2): **P1** loses data, reads or writes another
-  account's data, breaks authentication or who may read a row, puts a secret or
-  personal data in a log, or breaks a security rule of the project; **P2** is a
-  defect to repair; **P3** is worth knowing.
+- **Priority** (METHOD rule 2): **P1** is harm that cannot be taken back: it
+  reads or writes another person's data, breaks authentication or who may read
+  a row, opens a credential, loses data or leaves it wrong for good (a record
+  doubled or lost, a sum posted wrong), puts a secret or personal data in a
+  log, stops production from starting, or breaks a security rule of the
+  project; **P2** is a defect to repair; **P3** is worth knowing.
 - **Evidence**: `file:line` at the commit reviewed, the effective SQL included.
 - **Trigger and impact**: what input, timing or failure produces it, and who
   sees what, the impact in words a person using the product would follow (METHOD

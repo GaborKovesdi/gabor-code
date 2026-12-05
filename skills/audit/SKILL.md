@@ -25,6 +25,9 @@ What the lead asked for: $ARGUMENTS
 
 ## 1. The level, and where the record goes
 
+The scripts need Node 22.5 or later: check `node --version` first. Without it,
+tell the lead what to install, and stop.
+
 - **`.claude/method.json` exists**: its `level` (2 or 3). The record goes into
   the project's documents, and the audit commits it. Leave other uncommitted
   changes in the working tree alone: they may be another agent's.
@@ -97,7 +100,11 @@ guard), a general agent with the brief below otherwise:
   modules, what a stranger can reach, injection, secrets in the repository;
 - **dependencies**: the manifests and lockfiles, and the ecosystem's own
   read-only audit command where one is available (`npm audit`, `pnpm audit`,
-  `cargo audit`, `pip-audit`). Nothing is installed or upgraded;
+  `cargo audit`, `pip-audit`, `dotnet list package --vulnerable`,
+  `composer audit`, `govulncheck ./...`, `bundle audit`). Nothing is
+  installed or upgraded. Where the ecosystem has no such command, the pass lists
+  the dependencies and their versions, and says that no advisory source was
+  read;
 - **critical paths**: a proposed register (METHOD rule 7) of the places where a
   mistake leaks another person's data, opens a credential, doubles or loses a
   record, deletes for good, or stops production, each with its files, its tests

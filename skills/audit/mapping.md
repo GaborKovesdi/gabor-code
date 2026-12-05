@@ -20,7 +20,8 @@ Not a package and not a folder. "Billing and invoices" is a module; "the API" an
    wrote and keeps.
 2. **The entry points.** One Explore agent per top-level area of the code, in one
    message, read only. Each returns the area's entry points (pages, HTTP routes,
-   commands, jobs and timers, a library's public functions), the capability each
+   commands, jobs and timers, event subscribers, reports, a library's public
+   functions, a platform's extension points), the capability each
    serves in a few words a user would recognise, and the files each reaches.
    **Done when** every area has reported.
 3. **The capabilities.** Group the entry points by capability, and give each
