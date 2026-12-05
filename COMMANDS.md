@@ -23,7 +23,9 @@ the method's defaults, the difference is shown, not overwritten.
 
 1. **The role first** (rule 19): architect or owner, each told in a
    sentence, so that everything after it is told at the depth chosen. It goes
-   into the configuration with the rest.
+   into the configuration with the rest, and into a line of the project's
+   `CLAUDE.md`, which every skill reads, the project's own and other plugins'
+   too.
 2. **Inventory, read only.** What the project already has: its `CLAUDE.md`, its
    Claude settings (hooks, permissions), its own skills and agents, its git hooks
    and the tool that manages them, its CI, and the documents the method would

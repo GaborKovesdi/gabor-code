@@ -85,7 +85,10 @@ Each brief carries:
   path, the list lines, the map cell and the changes to the critical paths
   register.
 
-**The whole project** adds four agents across the modules, in the first round:
+**The whole project** adds four agents across the modules, in the first round,
+each the project's own specialist for the pass where it has one (in
+`.claude/agents`, or from another plugin: a security reviewer, an architecture
+guard), a general agent with the brief below otherwise:
 
 - **architecture**: the layers and the direction of dependencies against the
   project's rules and any boundary check it runs; vendor types crossing a

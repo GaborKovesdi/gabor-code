@@ -509,6 +509,11 @@ either role.
     in their terms, never left out;
   - every finding carries its effect in plain words: who is affected, and what
     they would see or lose (rule 6). That is what an owner hears first.
+- **Every agent knows the role.** It is written where every agent reads it,
+  the project's `CLAUDE.md`, not only in the configuration, so a skill that is
+  not the method's, a domain skill or another plugin's, speaks at the same
+  depth. At level 1 nothing is written, and only the method's own skills know
+  it.
 - **The role sets the default depth, not a ceiling.** A question about the code
   gets a full answer, and the role can be changed in the configuration at any
   time.
@@ -562,7 +567,8 @@ on its date.
   went on the list, and what it skipped or did not check.
 - **Reviewer agents** read and report; they edit nothing. Generic ones
   (architecture, security, tests, data) come with the method; a project adds
-  domain ones (a payment gateway, a mapping service).
+  domain ones (a payment gateway, a mapping service), and where a project's own
+  agent covers a part, it reviews that part instead of the generic one.
 - **Outside reviewers** (another tool, a human) use the same module IDs and
   finding IDs, and their reports are read, cited and put on the same list.
 

@@ -63,9 +63,12 @@ Hold each layer to the project's own rules first, then to these:
 - each `// limit:` marker in its files (METHOD rule 14): one whose condition has
   arrived is a finding.
 
-A large file is a place to look, not a finding. Where the module has SQL of its
-own or an authentication path, reviewer agents can take those parts at the same
-time, read only, in one message; their findings join yours under the same IDs.
+A large file is a place to look, not a finding. Where a part of the module has
+a specialist (its SQL, its authentication path, a provider's API), a reviewer
+agent takes that part at the same time, read only, in one message: the
+project's own agent for it where there is one (in `.claude/agents`, or from
+another plugin), a general reviewer otherwise. Their findings join yours under
+the same IDs.
 
 **Done when** each of the four actions has been followed from every entry point
 to storage and back, or the report says which could not be and why.
