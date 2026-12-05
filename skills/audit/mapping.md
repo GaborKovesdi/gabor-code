@@ -2,7 +2,7 @@
 
 For a project with no map of its own (METHOD rule 4). The result is a draft
 configuration, with the fields `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`
-describes, that the developer approves before anything is reviewed.
+describes, that the lead approves before anything is reviewed.
 
 ## What a module is
 
@@ -36,7 +36,7 @@ Not a package and not a folder. "Billing and invoices" is a module; "the API" an
    hundred files, or one that covers two things a user would name apart, is two
    modules.
 6. **The IDs.** Two digits, in the order of the product's flow or the
-   developer's priorities. An ID is never reused or renumbered: reviews,
+   lead's priorities. An ID is never reused or renumbered: reviews,
    findings and commits refer to it.
 7. **The patterns.** Folder patterns for whole folders (`apps/admin/**`); name
    patterns for a capability's files spread across layers (`**/invoice*`
@@ -47,6 +47,7 @@ Not a package and not a folder. "Billing and invoices" is a module; "the API" an
    each shared module's files (`modules.mjs --config <draft> <id>`): a feature's
    file in a shared module is moved to the feature.
    **Done when** both hold.
-9. **The approval.** Show the developer the modules: ID, name, what it covers,
-   its entry points, its number of files, and the draft's path. Their names and
-   boundaries are the developer's to change.
+9. **The approval.** Show the lead the modules: ID, name, what it covers,
+   its entry points, its number of files, and the draft's path; to an owner
+   (METHOD rule 19), what a person can do with each. Their names and boundaries
+   are the lead's to change.

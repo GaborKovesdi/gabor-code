@@ -1,6 +1,6 @@
 ---
 name: review-module
-description: Review one functional module end to end and record what it finds: its files, its earlier reviews and open findings, a success, a refusal, a retry and two requests at once followed through every layer, findings with IDs and priorities, a report, and a line per finding on the list of open work. Use when /audit reviews a module, when a module is due and has no review, or when the developer asks to review a module or area, or "what is wrong with X". Reviews and records; repairs nothing.
+description: Review one functional module end to end and record what it finds: its files, its earlier reviews and open findings, a success, a refusal, a retry and two requests at once followed through every layer, findings with IDs and priorities, a report, and a line per finding on the list of open work. Use when /audit reviews a module, when a module is due and has no review, or when the lead asks to review a module or area, or "what is wrong with X". Reviews and records; repairs nothing.
 ---
 
 # Reviewing one module
@@ -10,8 +10,11 @@ next piece of work will see it: the list of open work (METHOD rule 3). It change
 no code. The repairs come later, each in a commit of its own with a `Fixes:`
 trailer.
 
-Speak to the developer in the project's language (`language` in
-`.claude/method.json`; without it, the language the developer writes in).
+Speak to the lead in the project's language (`language` in
+`.claude/method.json`; without it, the language the lead writes in), at
+the depth of their `role` (METHOD rule 19): an architect hears modules,
+boundaries and contracts, with code only as a pointer; an owner, what the people
+using the product would see or lose.
 Everything written to a file is English (METHOD rule 11).
 
 **Where things are.** The configuration is `.claude/method.json`
@@ -77,7 +80,8 @@ to storage and back, or the report says which could not be and why.
   defect to repair; **P3** is worth knowing.
 - **Evidence**: `file:line` at the commit reviewed, the effective SQL included.
 - **Trigger and impact**: what input, timing or failure produces it, and who
-  sees what. Say "read from the source, not reproduced" unless you ran it.
+  sees what, the impact in words a person using the product would follow (METHOD
+  rule 19). Say "read from the source, not reproduced" unless you ran it.
 - **Proposed change**, and its **acceptance cases**: the cases that fail today.
 
 A product question is a question, not a defect. A refactoring proposal is kept
@@ -114,6 +118,6 @@ in what is returned to the audit.
 
 ## 5. Tell
 
-In the project's language: how many findings of each priority, each P1 in a
-sentence, and which one to repair first. Under `/audit`, return this summary and
-the report's path to the audit instead of the developer.
+In the project's language, at the depth of the role: how many findings of each
+priority, each P1 in a sentence, and which one to repair first. Under `/audit`, return this summary and
+the report's path to the audit instead of the lead.

@@ -15,6 +15,7 @@ of the plugin that use them (README, Status).
 {
   "level": 2,
   "language": "Hungarian",
+  "role": "owner",
   "include": ["apps/**", "packages/**", "scripts/**"],
   "exclude": ["packages/db/prisma/migrations/**", "**/*.snap"],
   "since": "4f2a9c1",
@@ -42,9 +43,13 @@ of the plugin that use them (README, Status).
 
 - **`level`**: the level adopted, 1 to 3 (COMMANDS.md, `/adopt`). Without the
   file, a project is at level 0 or 1.
-- **`language`**: the language the agents speak with the developer (METHOD rule
+- **`language`**: the language the agents speak with the lead (METHOD rule
   11). Every file is written in English whatever it says. Without it, the agents
-  answer in the language the developer writes in.
+  answer in the language the lead writes in.
+- **`role`** (METHOD rule 19): `architect` or `owner`. It sets how much of
+  the design reaches the conversation, and which technical decisions come to
+  the person; every file is written in full whatever it says. `architect` when
+  left out.
 - **`include`**: the files the map covers, as glob patterns; all tracked files
   when left out. Documentation, generated files and fixtures usually stay
   outside.

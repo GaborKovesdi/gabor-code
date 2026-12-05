@@ -7,36 +7,42 @@ disable-model-invocation: true
 
 # /audit
 
-The whole project, or the modules the developer picks, reviewed and recorded
+The whole project, or the modules the lead picks, reviewed and recorded
 (COMMANDS.md, `/audit`; METHOD rules 3, 4, 6 and 7). It repairs nothing.
 
-Speak to the developer in the project's language (`language` in
-`.claude/method.json`; without it, the language the developer writes in).
+Speak to the lead in the project's language (`language` in
+`.claude/method.json`; without it, the language the lead writes in), at
+the depth of their `role` (METHOD rule 19): an architect hears modules,
+boundaries and contracts, with code only as a pointer; an owner, what the people
+using the product would see or lose. The record is written in full whatever the role.
 Everything written to a file is English (METHOD rule 11).
 
 The module script is `node "${CLAUDE_PLUGIN_ROOT}/tools/modules.mjs"`, the
 configuration is described in `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`, and
 each module's review follows `${CLAUDE_PLUGIN_ROOT}/skills/review-module/SKILL.md`.
 
-What the developer asked for: $ARGUMENTS
+What the lead asked for: $ARGUMENTS
 
 ## 1. The level, and where the record goes
 
 - **`.claude/method.json` exists**: its `level` (2 or 3). The record goes into
   the project's documents, and the audit commits it. Leave other uncommitted
   changes in the working tree alone: they may be another agent's.
-- **It does not**: level 1. Tell the developer that nothing will be written into
+- **It does not**: level 1. Tell the lead that nothing will be written into
   the repository. The output folder is
   `${CLAUDE_PLUGIN_DATA}/audits/<repository folder name>-<YYYY-MM-DD>/`; if that
   variable was not filled in, a folder of the same name in the system's temporary
-  directory. Create it, and name its full path to the developer.
+  directory. Create it, and name its full path to the lead. Unless their
+  request makes it plain, ask their role (architect or owner, each in a
+  sentence); it goes into the draft configuration.
 
-**Done when** the level is known and, at level 1, the output folder exists.
+**Done when** the level and the role are known and, at level 1, the output
+folder exists.
 
 ## 2. The map
 
 - **With a configuration**: run the script with `--unclaimed`. Each file it
-  lists is given a module: propose the pattern changes, and once the developer
+  lists is given a module: propose the pattern changes, and once the lead
   approves them, they go into `.claude/method.json` with the audit's commit.
 - **Without one** (level 1), draft it as `<output folder>/method.json`:
   - an existing map in the repository (a document that cuts the code into
@@ -46,10 +52,11 @@ What the developer asked for: $ARGUMENTS
 
   Then run the script with `--config <draft> --unclaimed` and correct the
   patterns until it lists nothing and no module is flagged as owning no file.
-  Show the developer the modules (ID, name, what it covers, its entry points,
-  its number of files) and wait for their approval.
+  Show the lead the modules (ID, name, what it covers, its entry points,
+  its number of files) and wait for their approval. To an owner, each module is
+  what a person can do with it; its patterns stay in the draft unless asked.
 
-**Done when** every counted file has a module, and the developer has approved the
+**Done when** every counted file has a module, and the lead has approved the
 map.
 
 ## 3. The choice
@@ -59,7 +66,7 @@ percentage. Add each module's latest review (the map's cell, or the reports in
 the reviews folder) and its untriaged defects (the list). Show them in one table,
 the most due first.
 
-Take the choice from what the developer asked for above; without it, ask: some
+Take the choice from what the lead asked for above; without it, ask: some
 module IDs, the most due few, or all. For more than four modules, say how many
 rounds of four it takes, and confirm before starting.
 
@@ -109,7 +116,7 @@ changes.
 
 **At level 2 or 3**, write what the reviews returned into the shared files once:
 the list's **Untriaged** lines, the map's latest-review cells, and the register's
-changes once the developer has approved them. Then one commit of the reports and
+changes once the lead has approved them. Then one commit of the reports and
 these files, staged by path, the message written to a file: "Modules 05, 07 and
 09 have a review: …". No code, no push.
 
@@ -123,8 +130,9 @@ level 1, in the README, and the blueprint is drawn.
 
 ## 6. Tell
 
-In the project's language: the findings of each module by priority, each P1 in
-a sentence, which one to repair first, and where the record and the blueprint
+In the project's language, at the depth of the role: the findings of each
+module by priority, each P1 in a sentence (to an owner, by its effect), which
+one to repair first, and where the record and the blueprint
 are. At level 1, say
 that nothing in the repository changed, and that `/adopt` would bring the map and
 the findings into the project.

@@ -545,7 +545,7 @@ explains the rule rather than changing it.
    reading code. Zeller lists the code as one source of hypotheses and starts from
    observation; Agans's "Quit thinking and look" warns against theorising instead of
    observing. What both support: hypotheses come after the failure has been
-   reproduced and looked at, each with a prediction. Showing them to the developer
+   reproduced and looked at, each with a prediction. Showing them to the lead
    first is the method's own step, without a source.
 7. **Rule 18 step 2.** "until removing anything more makes the failure disappear" is
    1-minimality. It is a local minimum, and the reduction is cheap only with an

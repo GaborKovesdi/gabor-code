@@ -36,6 +36,7 @@ if (typeof posix.matchesGlob !== 'function') {
 }
 
 const DEFAULT_THRESHOLDS = { commits: 30, share: 1, docsCommits: 20, docsShare: 0.5 };
+const ROLES = ['architect', 'owner']; // METHOD rule 19
 
 export const git = (...args) =>
   execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -102,6 +103,7 @@ export const readConfig = (text, source) => {
     if (!(typeof value === 'number' && value > 0)) fail(`thresholds.${key} must be a positive number`);
   }
   if (config.since !== undefined && typeof config.since !== 'string') fail('`since` must name a commit');
+  if (config.role !== undefined && !ROLES.includes(config.role)) fail(`\`role\` must be one of ${ROLES.join(', ')}`);
   return {
     include: globs(config.include, '`include`') ?? ['**'],
     exclude: globs(config.exclude, '`exclude`') ?? [],
@@ -351,6 +353,7 @@ const selfTest = () => {
     assert.deepEqual(measure(loose, false).unclaimed, ['b/y.ts', 'c/z.ts', 'docs/notes.md']);
 
     assert.throws(() => readConfig('{"modules": []}', 'x'), /at least one module/);
+    assert.throws(() => readConfig('{"role": "developer", "modules": [{"id": "a", "name": "A", "paths": ["a/**"]}]}', 'x'), /role/);
     assert.throws(
       () => readConfig('{"modules": [{"id": "a", "name": "A", "paths": ["a/**"]}, {"id": "a", "name": "B", "paths": ["b/**"]}]}', 'x'),
       /used twice/,

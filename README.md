@@ -7,6 +7,12 @@ to the next. [METHOD.md](METHOD.md) is the method, its rules numbered;
 [COMMANDS.md](COMMANDS.md) is the four commands that put it to work; everything
 else here is how a project follows it.
 
+It is for whoever steers the work while the agents write the code: an
+architect, or a product owner who knows the trade's language but decides on the
+product. The role picked when the method comes in sets how much of the design
+reaches the conversation and which technical decisions come to them, while
+every record, review and check stays whole (METHOD 19).
+
 ## Status
 
 The method is written whole. The plugin is built milestone by milestone, each
@@ -16,6 +22,7 @@ tried on a real project before the next.
 | --- | --- | --- |
 | `/audit`, the `review-module` skill, `tools/modules.mjs` | 3, 4, 5, 6 (review) | 0.2.0 |
 | The `blueprint` skill, `tools/blueprint.mjs`: the dated page of the modules and their state | Where knowledge lives | 0.3.0 |
+| The role: the conversation at the depth of an architect or an owner, in the skills above | 19 | 0.3.0 |
 | `finish-slice` and the reviewer agents | 2 | planned |
 | Hooks and checks: health, command guard, critical paths, ratchet, language, the stop | 5, 7, 8, 9, 11, 12, 13 | planned |
 | `adr`, `rdr`, `document-module` | 6 (document), 10, 16 | planned |
@@ -57,7 +64,7 @@ METHOD.md         the method, its rules numbered for citing ("METHOD 7")
 COMMANDS.md       the steps of /adopt, /plan, /audit and /refactor
 docs/             the configuration (configuration.md) and the research behind
                   the rules (research/)
-skills/           the commands the developer starts: adopt, plan, audit,
+skills/           the commands the lead starts: adopt, plan, audit,
                   refactor; the skills the agent uses when the work calls
                   for them: finish-slice, review-module, document-module,
                   adr, rdr, ui-slice, blueprint

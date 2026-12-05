@@ -1,11 +1,12 @@
 # The gabor-code method
 
-A way for one developer to direct AI coding agents, several at once, on a
-product that has to last. The agents write most of the code; the developer
-decides. The method makes sure that what anyone learns along the way, whether
-the developer, an agent or a reviewer, gets a permanent place, that the state of
-the code is measured rather than guessed, and that the measurement, not the mood
-of the day, says when to stop building and repair.
+A way for one person, the lead, to direct AI coding agents, several at once,
+on a product that has to last; the lead is an architect or a product owner
+(rule 19). The agents write the code; the lead decides. The method makes sure
+that what anyone learns along the way, whether the lead, an agent or a
+reviewer, gets a permanent place, that the state of the code is measured rather
+than guessed, and that the measurement, not the mood of the day, says when to
+stop building and repair.
 
 It was distilled from a first project: a multi-tenant product built over three
 months by one developer and several agents at once. What did not work there is
@@ -42,7 +43,7 @@ body, when there is one, says why.
   `Fixes: M05-04` (a known defect repaired), `Refactored: 05` and
   `Documented: 05` (a module's pass completed, which restarts its count),
   `Refs: <key>` (continues planned work).
-- Pushing and deploying are the developer's call.
+- Pushing and deploying are the lead's call.
 
 ### 2. Every slice passes the same gate
 
@@ -70,8 +71,8 @@ However small it looked, every change ends the same way, before its commit:
    - **P2** is a defect to repair; **P3** is worth knowing. Inside the slice and
      small: repaired now. Otherwise: a line on the list (rule 3), in the same
      commit.
-   - A finding the building agent thinks is wrong is argued with the developer,
-     never dropped in silence. If the developer keeps it, it is an accepted risk.
+   - A finding the building agent thinks is wrong is argued with the lead,
+     never dropped in silence. If the lead keeps it, it is an accepted risk.
 4. **The commit**, staged by path (rule 12).
 
 The point is that reviewers see each change while it is still one slice,
@@ -91,7 +92,7 @@ instead of a review finding thirty things a month later.
 A finding has an ID of its module (`M05-04`) that never changes. Its line leaves
 the list in the commit that repairs it, which carries `Fixes: M05-04`. An
 untriaged defect comes before new features in its module: repair it, or accept
-it with the developer.
+it with the lead.
 
 The list holds open work only. What was done is in the commits; a feature's
 detail lives in its own spec, linked from its line.
@@ -173,7 +174,7 @@ When a module is due, it goes through four steps, in this order:
    5. **Reopen.** A move changes no behaviour, so it closes no accepted risk
       itself, but it can leave the repair small: a rule kept in two copies,
       which a repair reached only one of, needs one change once the two share
-      one source. Each such risk goes back to the developer, who accepted it:
+      one source. Each such risk goes back to the lead, who accepted it:
       it is repaired now, through the gate in a commit of its own with
       `Fixes:`, which turns the expectation its characterization test pinned;
       or it stays, with the new reason. A risk accepted because of a rule or
@@ -202,7 +203,7 @@ its files, its net (the tests that guard it) and its reviewers.
 
 A change to one of them:
 
-1. is announced to the developer before the edit (a hook names the point when one
+1. is announced to the lead before the edit (a hook names the point when one
    of its files is edited);
 2. reads the entry and runs its net first, since a net already red proves nothing
    afterwards;
@@ -234,7 +235,7 @@ size limit at its current size. The counts live in a baseline file.
 When an agent does damage, the lesson climbs a ladder until it can no longer be
 forgotten:
 
-1. a **memory** note (the developer's, across projects);
+1. a **memory** note (the lead's, across projects);
 2. a **rule** in the project's `CLAUDE.md`;
 3. a **hook or check** that refuses it.
 
@@ -256,13 +257,14 @@ that only hears "no" finds another way to do the same harm.
 An Architecture Decision Record is written when a decision is expensive to
 reverse, when a competent engineer would reasonably choose differently, or when
 an earlier decision is reversed. Not for a name, not for a library with no real
-alternative. A proposal the developer rejects for a lasting reason is recorded
+alternative. A proposal the lead rejects for a lasting reason is recorded
 too, so the next review does not propose it again.
 
 - Its decisions are numbered, so a later record can amend one ("ADR-0027
   decision 14").
-- It is *Proposed* until the developer decides, *Accepted* once agreed, not once
-  built.
+- It is *Proposed* until the lead decides, *Accepted* once agreed, not once
+  built. One the lead's role leaves to the agents (rule 19) is accepted by
+  them, and the lead is told what it means for the product.
 - An accepted record is never rewritten: a new one supersedes it, or amends it,
   and the amended one gets a dated addendum pointing there.
 - **Reversal cost** is not optional: what would have to change to undo it, and
@@ -271,7 +273,7 @@ too, so the next review does not propose it again.
 
 ### 11. The conversation in your language; every file in English
 
-The language the agents speak with the developer is a setting. Everything written
+The language the agents speak with the lead is a setting. Everything written
 to the repository is English: code, identifiers, comments, documentation, commit
 messages, decision records, test names, log and error messages.
 
@@ -286,7 +288,7 @@ messages, decision records, test names, log and error messages.
   and the check is off there.
 
 The repository outlives the conversation, and its next reader may not share the
-developer's language.
+lead's language.
 
 ### 12. Agents share the tree carefully
 
@@ -310,7 +312,7 @@ below). So a check at the commit itself enforces the order rules 3 and 5
 describe; it is mechanical, so it is a check and not a request (rule 9). A commit
 that touches a module with an untriaged P1, or a module above the hard limit
 (200% due by default), is refused unless it carries `Fixes:`, `Refactored:`,
-`Documented:` or `Deferred: <reason>`. The developer can always go on; the
+`Documented:` or `Deferred: <reason>`. The lead can always go on; the
 method makes the choice visible in the history.
 
 ### 14. The smallest complete change
@@ -324,7 +326,7 @@ to change, which is why rule 6 allows a structural commit before a change.
 
 - **Challenge the request before building it.** Each part of a request has to
   earn its place against the need behind it. A part that does not is named to
-  the developer, with what leaving it out would cost. This is done once, in
+  the lead, with what leaving it out would cost. This is done once, in
   `/plan` or when a task starts; an agreed slice is built as agreed. What
   protects people and data (the last item below) is never challenged.
 - **Know the reach before the first edit.** A change's scope is everything it
@@ -353,7 +355,7 @@ to change, which is why rule 6 allows a structural commit before a change.
   are accepted risks: a module's review collects them and lists those whose
   condition has arrived.
 - **Never traded for size**: validation at a trust boundary, error handling that
-  prevents data loss, security, accessibility, and anything the developer asked
+  prevents data loss, security, accessibility, and anything the lead asked
   for.
 
 ### 15. The interface is designed, not minimised
@@ -402,8 +404,9 @@ choose again.
 - Where the evidence is clear, it decides, and the RDR records it. Where the
   lenses are schools of thought, the RDR is a choice for this codebase, and says
   so.
-- It is *Proposed* until the developer accepts it. The moves it touches wait;
-  the rest of the refactoring does not.
+- It is *Proposed* until the lead accepts it, or, where their role leaves
+  it to the agents (rule 19), until the agents do and tell them in a sentence.
+  The moves it touches wait; the rest of the refactoring does not.
 - Every refactoring reads the RDRs in scope before its lenses run, and a
   proposal an RDR has settled is not raised again. The project-wide RDRs
   together are the project's house style.
@@ -451,13 +454,13 @@ before fixing code.
    failure is made more frequent until it can be studied. If no reproduction
    can be built, the agent stops, says what it tried, and asks for what is
    missing (access, a log, a captured request) instead of guessing.
-2. **Make it small.** The reproduction must show the failure the developer
+2. **Make it small.** The reproduction must show the failure the lead
    reported, not a different one nearby. It is then reduced, input and steps
    alike, until removing anything more makes the failure disappear, the way
    delta debugging does (Zeller and Hildebrandt).
 3. **Several hypotheses, each with a prediction.** Three to five candidate
    causes, drawn from the report, the code and the runs, most likely first, each
-   with what an experiment should show if it is true. The developer sees the list
+   with what an experiment should show if it is true. The lead sees the list
    before the experiments: they may know which to rule out.
 4. **One change per experiment**, and its outcome noted. Diagnostic output added
    for the hunt carries a single marker, so it all leaves in one pass.
@@ -467,6 +470,51 @@ before fixing code.
    (rule 3).
 6. **Record the cause.** The commit names the hypothesis that held, and the
    cause is repaired at its source (rule 14).
+
+### 19. The conversation fits the person's role; the record stays whole
+
+*New after the first project; not proven yet.*
+
+The method is for those who steer the work while the agents write the code.
+They know the trade's language, and decide on the design, the product and the
+process rather than on lines of code; they must still know, at every moment,
+what the product does, what changed and what is at risk. So the person working
+with the agents picks one of two roles when the method is adopted (`role`;
+COMMANDS.md, `/adopt`). The role sets how much of the design reaches the
+conversation, and which technical decisions come to them; the code-level
+choices are the agents' in both. The rules call this person the lead, in
+either role.
+
+| Role | The conversation is about | The technical decisions that come to them |
+| --- | --- | --- |
+| **Architect**, a solution designer or architect | Modules and their boundaries, interfaces and contracts, data and who owns it, dependencies, the trade-offs between designs. Code only as a pointer to where something is. | ADRs, and RDRs that reach beyond one module. |
+| **Owner**, a product owner or manager | What a person using the product can do and sees, the flows across modules, risks in terms of people, data, money and time, and what work costs. | Only those that change what the product does or what it costs to run, or that would be expensive to undo, each told as its effect on the product. |
+
+- **Both roles decide what is built** and in what order, accept or refuse
+  each risk, and decide what a release holds (Roles).
+- **What is not theirs, the agents decide** within the project's rules and the
+  method's, and record as the rules say: an ADR, an RDR, a commit body. The
+  person is told in one sentence, at their depth, what was decided and what it
+  means for them. The record holds the rest, and one question brings it.
+- **The reversal cost sorts what the table leaves open** (rule 10): a decision
+  that is cheap to undo is the agents'; one whose undoing would cost the
+  product time, money or data goes to the person, in either role.
+- **What the role never changes:**
+  - every file is written in full, for its next reader, who may be a developer:
+    reviews with `file:line` evidence, commits, decision records, the
+    technical chapters;
+  - the gate, the reviewers, the rules of the critical paths and the stop run
+    the same (rules 2, 7 and 13): safety does not depend on who is listening;
+  - a P1, a risk to accept and a decision that is theirs are always told,
+    in their terms, never left out;
+  - every finding carries its effect in plain words: who is affected, and what
+    they would see or lose (rule 6). That is what an owner hears first.
+- **The role sets the default depth, not a ceiling.** A question about the code
+  gets a full answer, and the role can be changed in the configuration at any
+  time.
+
+The method's rigour is in the record and the gate. The role decides only how
+much of it each conversation carries.
 
 ---
 
@@ -481,7 +529,7 @@ Each fact lives in one place; the others link to it.
 | Reviewer agents | What a specialist checks, and how it ranks findings. | `security-reviewer` |
 | Hooks and checks | What must not depend on anyone remembering. | the command guard, the ratchet |
 | State documents | Where the code stands: the list, the map, the register, decisions, reviews, the technical chapters. | `docs/open-work.md` |
-| Memory | The developer's preferences and lessons across projects. | "Run the full check before every push" |
+| Memory | The lead's preferences and lessons across projects. | "Run the full check before every push" |
 
 A `GLOSSARY.md` holds the domain's terms, one meaning each within its context
 and no implementation detail; code, plans, tests and reviews use its words,
@@ -506,10 +554,11 @@ on its date.
 
 ## Roles
 
-- **The developer** decides what is built, accepts risks and decisions (ADRs,
-  RDRs), and pushes and deploys.
+- **The lead**, the person working with the agents in one of two roles
+  (rule 19), decides what is built, accepts risks and the decisions their role
+  brings them (ADRs, RDRs), and pushes and deploys.
 - **The building agent** takes one slice from the request to the commit, through
-  the gate, and tells the developer what it did, what the reviewers found, what
+  the gate, and tells the lead what it did, what the reviewers found, what
   went on the list, and what it skipped or did not check.
 - **Reviewer agents** read and report; they edit nothing. Generic ones
   (architecture, security, tests, data) come with the method; a project adds
@@ -531,14 +580,14 @@ on its date.
 - **Lenses that disagree in a refactoring**: an RDR, or the one already in scope
   (rule 16).
 - **Before a release**: the full check; the critical paths changed since
-  production, read once more; the list told to the developer (rule 7).
+  production, read once more; the list told to the lead (rule 7).
 - **A bug**: reproduce it first (rule 18).
 - **After an incident, or a session where the agent was slow to find, reach or
   check something**: climb the ladder (rule 9) in the same session.
 
 ## Commands
 
-Four workflows are started by the developer, never by an agent on its own:
+Four workflows are started by the lead, never by an agent on its own:
 `/adopt`, `/plan`, `/audit` and `/refactor`. Each binds the rules above to the
 agent's built-in capabilities; their steps are in [COMMANDS.md](COMMANDS.md).
 
@@ -547,7 +596,8 @@ agent's built-in capabilities; their steps are in [COMMANDS.md](COMMANDS.md).
 The method is the same everywhere. What differs per project is data:
 
 - the level adopted (`/adopt`);
-- the spoken language;
+- the spoken language, and the role of the person working with the agents
+  (rule 19);
 - the fast and the full check commands;
 - the modules: ID, name, path patterns, and the files excluded from counting
   (applied migrations, generated files, legal texts);
@@ -588,13 +638,13 @@ What the first project could not settle, and the next ones should:
   counted repaired faults. Whether a defect left in place predicts more around
   it, and whether reading the risks again in a refactoring closes any, is to be
   seen in the `Fixes:` trailers that follow.
-- **Does rule 13 help, or only slow?** A developer who defers refactoring on
+- **Does rule 13 help, or only slow?** A lead who defers refactoring on
   purpose writes `Deferred:` on every feature commit in a module that is due.
   Whether that record is useful or only friction is open.
-- **Teams.** The method assumes one developer and commits on one branch. Pull
+- **Teams.** The method assumes one lead and commits on one branch. Pull
   requests, branch protection and several people deciding are not worked out:
-  the gate would run per pull request, and each line of the list would need an
-  owner.
+  the gate would run per pull request, each line of the list would need an
+  owner, and the role (rule 19) would be each person's, not the project's.
 
 ---
 

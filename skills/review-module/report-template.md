@@ -37,6 +37,6 @@ Method: the code at `<commit>`, read <file by file / from the entry points>.
 - <Kept apart from the defects: what would make the module easier to change, and
   why.>
 
-## Questions for the developer
+## Questions for the lead
 
 - <Product questions the review raised: not defects.>

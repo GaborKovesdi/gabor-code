@@ -1,15 +1,19 @@
 # The commands of the gabor-code method
 
-The workflows the developer starts. Rule numbers ("rule 5") are the rules of
+The workflows the lead starts. Rule numbers ("rule 5") are the rules of
 [METHOD.md](METHOD.md).
 
-Four workflows are started by the developer, never by an agent on its own:
-they are the expensive ones, or the ones where the developer's choice comes
+Four workflows are started by the lead, never by an agent on its own:
+they are the expensive ones, or the ones where the lead's choice comes
 first. Each binds the agent's built-in capabilities (plan mode, the planning and
 exploring agents, the built-in code and security reviews) to the rules. Where an
 optional skill is installed, such as one for questioning a plan, for the domain's
 terms or for front-end design, it is used; without it, the built-in ones do the
 work.
+
+Each speaks to the person at the depth their role sets, and brings them only
+the decisions it gives them (rule 19). What it writes is whole whatever the
+role.
 
 ## /adopt
 
@@ -17,26 +21,29 @@ The method brought into a project, new or existing, without losing anything
 the project already has. The project's own rules win: where they differ from
 the method's defaults, the difference is shown, not overwritten.
 
-1. **Inventory, read only.** What the project already has: its `CLAUDE.md`, its
+1. **The role first** (rule 19): architect or owner, each told in a
+   sentence, so that everything after it is told at the depth chosen. It goes
+   into the configuration with the rest.
+2. **Inventory, read only.** What the project already has: its `CLAUDE.md`, its
    Claude settings (hooks, permissions), its own skills and agents, its git hooks
    and the tool that manages them, its CI, and the documents the method would
    keep (decisions, a list of open work, a map of the code, a register of risky
    places).
-2. **A plan, as a report.** For each part of the method, one of: *keep* (the
+3. **A plan, as a report.** For each part of the method, one of: *keep* (the
    project has it, and the configuration points at it); *link* (the project has
    it in another form, such as an issue tracker, and nothing is migrated unless
    asked); *create* (it is missing); *conflict* (a skill of the same name or job,
    a hook that would run twice, a rule that differs). Each with the level it
    belongs to.
-3. **The developer decides**, item by item, and picks the level.
-4. **Applied only once approved.** An existing file is never overwritten: new
+4. **The lead decides**, item by item, and picks the level.
+5. **Applied only once approved.** An existing file is never overwritten: new
    files are created, and existing ones are merged with the diff shown first.
    Settings are merged key by key, so existing hooks and permissions stay. An
    existing git hook manager is extended, never replaced. No permission is
    granted. Files are staged by path, one commit per level, so one revert undoes
    a level.
-5. **Verified.** The health report and the checks run, and the result is told to
-   the developer.
+6. **Verified.** The health report and the checks run, and the result is told to
+   the lead.
 
 A project's own skill that does the job of one of the method's is removed only
 once the method's skill and the project's configuration cover it, each removal
@@ -61,7 +68,7 @@ By rule of METHOD.md:
   at the start of a session (rule 5), the notice on a critical path (rule 7),
   the ratchet (rule 8), the guards (rules 9 and 12), the language check
   (rule 11) and the stop (rule 13).
-- **Rules 14, 15, 17 and 18** are how the agent works whenever the plugin's
+- **Rules 14, 15, 17, 18 and 19** are how the agent works whenever the plugin's
   skills do the work, at any level.
 
 The habits level 3 enforces (staging by path, English in every file unless the
@@ -71,7 +78,7 @@ loaded for a single session (`claude --plugin-dir <its folder>`).
 
 ## /plan
 
-A change planned before any code, read only, ending in a plan the developer
+A change planned before any code, read only, ending in a plan the lead
 approves.
 
 1. **Where it lands**: the modules it touches, by the map, and their state: how
@@ -85,9 +92,9 @@ approves.
      with what would be left out;
    - the open decisions, asked in batches: a batch holds only decisions that no
      other open decision still depends on, numbered, each with the agent's
-     recommendation, so the developer can accept or override each in a word.
+     recommendation, so the lead can accept or override each in a word.
      What the code or the tools can answer, the agent finds out itself; only
-     choices go to the developer. The questions stop when every assumption the
+     choices go to the lead. The questions stop when every assumption the
      plan relies on has been confirmed;
    - the domain's terms checked against the glossary: a term used two ways is
      named, and the glossary updated once it is settled;
@@ -111,13 +118,18 @@ approves.
    starts. At level 1 the plan stays in the conversation, and nothing is written
    into the project.
 
+At the owner's role, the plan is put to the person as what changes for the
+people using the product, its risks, what it costs, and the decisions that are
+theirs; the slices are kept for the agents. At the architect's, as the modules,
+boundaries and contracts it changes.
+
 ## /audit
 
-The whole project, or the modules the developer picks, reviewed and recorded.
+The whole project, or the modules the lead picks, reviewed and recorded.
 
 1. **The map first.** Without one, or with files no module claims, the project
    is mapped: modules proposed (capabilities followed through their layers, no
-   catch-all), approved by the developer, and only then written into the
+   catch-all), approved by the lead, and only then written into the
    configuration and the map (rule 4); at level 1, into the report only.
 2. **The choice**: the modules, each with how far due, its latest review and its
    untriaged defects, and the whole project.
@@ -133,12 +145,12 @@ The whole project, or the modules the developer picks, reviewed and recorded.
 ## /refactor
 
 One module's refactoring through its lenses (rule 6 step 3, rule 16): the module
-the developer names, or the most due. Its untriaged defects and a missing review
+the lead names, or the most due. Its untriaged defects and a missing review
 come first (rule 6). Then the target from the change and fault history, the
 lenses in parallel with the module's accepted risks, the synthesis, an RDR for
 each conflict not settled yet, and one move per commit, the last with
 `Refactored: NN`. Last, each accepted risk the moves made cheap to close goes
-back to the developer: repaired with `Fixes:`, or kept with the new reason. It
+back to the lead: repaired with `Fixes:`, or kept with the new reason. It
 needs level 2 at least: its RDRs and the lines it puts on the list need a home
 in the project.
 
