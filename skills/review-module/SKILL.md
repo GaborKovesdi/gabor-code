@@ -60,9 +60,9 @@ Hold each layer to the project's own rules first, then to these:
 - error handling that prevents data loss;
 - secrets, tokens and personal data that could reach a log;
 - the tests: what they assert, not what their names say (METHOD rule 17);
-- each `// limit:` marker in its files (METHOD rule 14), and each `shortcut:` or
-  `ponytail:` comment another tool left in their place: one whose condition has
-  arrived is a finding.
+- each `// limit:` marker in its files (METHOD rule 14), and each `shortcut:`
+  comment another tool left in their place: one whose condition has arrived is
+  a finding.
 
 A large file is a place to look, not a finding. Where a part of the module has
 a specialist (its SQL, its authentication path, a provider's API), a reviewer

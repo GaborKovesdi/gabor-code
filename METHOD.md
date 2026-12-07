@@ -367,7 +367,7 @@ to change, which is why rule 6 allows a structural commit before a change.
   `// limit: <what it does not handle>; revisit when <condition>`. These markers
   are accepted risks: a module's review collects them and lists those whose
   condition has arrived. Markers of the same kind that another tool left, such
-  as `shortcut:` or `ponytail:` comments, are collected with them.
+  as `shortcut:` comments, are collected with them.
 - **Never traded for size**: validation at a trust boundary, error handling that
   prevents data loss, security, accessibility, and anything the lead asked
   for.
