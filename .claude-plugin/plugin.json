@@ -1,6 +1,6 @@
 {
   "name": "gabor-code",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Steer AI coding agents on a product that has to last: the agents write the code, you decide, and the code's health is measured, not guessed.",
   "author": {
     "name": "GaborKovesdi"

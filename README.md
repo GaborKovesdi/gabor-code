@@ -24,7 +24,7 @@ tried on a real project before the next.
 | `/audit`, the `review-module` skill, `tools/modules.mjs` | 3, 4, 5, 6 (review) | 0.2.0 |
 | The `blueprint` skill, `tools/blueprint.mjs`: the dated page of the modules and their state | Where knowledge lives | 0.3.0 |
 | The role: the conversation at the depth of an architect or an owner, in the skills above | 19 | 0.3.0 |
-| The session start: the rules for every change, the language, the role and the modules past the warning line, given to each session | 1, 2, 11, 12, 13, 14, 15, 17, 18, 19 | unreleased |
+| The session start: the rules for every change, the language, the role and the modules past the warning line, given to each session | 1, 2, 11, 12, 13, 14, 15, 17, 18, 19 | 0.4.0 |
 | `finish-slice` and the reviewer agents | 2 | planned |
 | Hooks and checks: health, command guard, critical paths, ratchet, language, the stop | 5, 7, 8, 9, 11, 12, 13 | planned |
 | `adr`, `rdr`, `document-module` | 6 (document), 10, 16 | planned |
