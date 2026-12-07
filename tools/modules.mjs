@@ -35,7 +35,7 @@ if (typeof posix.matchesGlob !== 'function') {
   process.exit(2);
 }
 
-const DEFAULT_THRESHOLDS = { commits: 30, share: 1, docsCommits: 20, docsShare: 0.5 };
+const DEFAULT_THRESHOLDS = { commits: 30, share: 1, docsCommits: 20, docsShare: 0.5, warn: 150, stop: 200 };
 const ROLES = ['architect', 'owner']; // METHOD rule 19
 const REVIEW_MODELS = ['haiku', 'sonnet', 'opus', 'fable']; // the Agent tool's model names
 
