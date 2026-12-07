@@ -37,6 +37,7 @@ if (typeof posix.matchesGlob !== 'function') {
 
 const DEFAULT_THRESHOLDS = { commits: 30, share: 1, docsCommits: 20, docsShare: 0.5 };
 const ROLES = ['architect', 'owner']; // METHOD rule 19
+const REVIEW_MODELS = ['haiku', 'sonnet', 'opus', 'fable']; // the Agent tool's model names
 
 export const git = (...args) =>
   execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -104,6 +105,18 @@ export const readConfig = (text, source) => {
   }
   if (config.since !== undefined && typeof config.since !== 'string') fail('`since` must name a commit');
   if (config.role !== undefined && !ROLES.includes(config.role)) fail(`\`role\` must be one of ${ROLES.join(', ')}`);
+  const { review, refactor, ...otherAgents } = config.agents ?? {};
+  const count = (value, where) => {
+    if (value !== undefined && !(Number.isInteger(value) && value >= 1 && value <= 8)) fail(`${where} must be a whole number from 1 to 8`);
+  };
+  if (Object.keys(otherAgents).length) fail('`agents` takes only `review` and `refactor`');
+  count(review?.count, '`agents.review.count`');
+  if (review?.model !== undefined && !REVIEW_MODELS.includes(review.model)) {
+    fail(`\`agents.review.model\` must be one of ${REVIEW_MODELS.join(', ')}`);
+  }
+  count(refactor?.count, '`agents.refactor.count`');
+  // The lenses design the change: they keep the session's model, only their number is chosen.
+  if (refactor?.model !== undefined) fail('`agents.refactor` takes only a `count`: the lenses run on the session\'s model');
   return {
     include: globs(config.include, '`include`') ?? ['**'],
     exclude: globs(config.exclude, '`exclude`') ?? [],
@@ -355,6 +368,12 @@ const selfTest = () => {
     assert.throws(() => readConfig('{"modules": []}', 'x'), /at least one module/);
     assert.throws(() => readConfig('{"modules": [{"id": "core-api", "name": "A", "paths": ["a/**"]}]}', 'x'), /short id/);
     assert.throws(() => readConfig('{"role": "developer", "modules": [{"id": "a", "name": "A", "paths": ["a/**"]}]}', 'x'), /role/);
+    const withAgents = (agents) => readConfig(JSON.stringify({ agents, modules: [{ id: 'a', name: 'A', paths: ['a/**'] }] }), 'x');
+    withAgents({ review: { count: 2, model: 'haiku' }, refactor: { count: 1 } });
+    assert.throws(() => withAgents({ review: { count: 0 } }), /review\.count/);
+    assert.throws(() => withAgents({ review: { model: 'gpt' } }), /review\.model/);
+    assert.throws(() => withAgents({ refactor: { model: 'sonnet' } }), /only a `count`/);
+    assert.throws(() => withAgents({ lenses: 2 }), /only `review` and `refactor`/);
     assert.throws(
       () => readConfig('{"modules": [{"id": "a", "name": "A", "paths": ["a/**"]}, {"id": "a", "name": "B", "paths": ["b/**"]}]}', 'x'),
       /used twice/,

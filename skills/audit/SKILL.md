@@ -70,14 +70,23 @@ the reviews folder) and its untriaged defects (the list). Show them in one table
 the most due first.
 
 Take the choice from what the lead asked for above; without it, ask: some
-module IDs, the most due few, or all. For more than four modules, say how many
-rounds of four it takes, and confirm before starting.
+module IDs, the most due few, or all. Then the agents, from `agents.review` in
+the configuration; where it is not set, ask how many review agents may run at
+once and on which model (`haiku`, `sonnet`, `opus` or `fable`; 4 on `sonnet`
+by default), and write the answer into the configuration, or the draft at
+level 1. Say how many rounds it takes, and confirm before starting.
 
 **Done when** the modules to review are settled.
 
 ## 4. The reviews
 
-For each module chosen, one agent, up to four in one message, a round at a time.
+For each module chosen, one agent, a round at a time. A round is at most
+`agents.review.count` agents (4 when left out), the passes across the project
+below included, and each is started with `model:` set to `agents.review.model`
+(`sonnet` when left out) and `effort: medium`: it reads code, it does not
+design. A round interrupted
+for long (a usage limit, a night) is not resumed: its unfinished agents are
+started afresh, since waking one reloads all it had read and pays for it again.
 Each brief carries:
 
 - "Read `${CLAUDE_PLUGIN_ROOT}/skills/review-module/SKILL.md` and follow it for
@@ -88,8 +97,8 @@ Each brief carries:
   path, the list lines, the map cell and the changes to the critical paths
   register.
 
-**The whole project** adds four agents across the modules, in the first round,
-each the project's own specialist for the pass where it has one (in
+**The whole project** adds four agents across the modules, in rounds of their
+own after the modules' rounds, each the project's own specialist for the pass where it has one (in
 `.claude/agents`, or from another plugin: a security reviewer, an architecture
 guard), a general agent with the brief below otherwise:
 

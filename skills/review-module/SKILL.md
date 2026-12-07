@@ -68,7 +68,9 @@ a specialist (its SQL, its authentication path, a provider's API), a reviewer
 agent takes that part at the same time, read only, in one message: the
 project's own agent for it where there is one (in `.claude/agents`, or from
 another plugin), a general reviewer otherwise. Their findings join yours under
-the same IDs.
+the same IDs. Each runs on `agents.review.model` from the configuration
+(`sonnet` when left out). Under /audit, start no agent: read that part
+yourself, since the audit already runs its reviews at once.
 
 **Done when** each of the four actions has been followed from every entry point
 to storage and back, or the report says which could not be and why.

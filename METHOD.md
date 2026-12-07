@@ -164,7 +164,8 @@ When a module is due, it goes through four steps, in this order:
       faults that were repaired; that a defect left in place marks the same
       kind of place is this method's reading of them.
    2. **Lenses.** The design lenses read the targets in parallel, read only,
-      and each proposes moves: deep modules and information hiding; small units
+      at most `agents.refactor.count` at once (all four when left out), on
+      the session's model, and each proposes moves: deep modules and information hiding; small units
       and readability; coupling and economics; and safety, which names the net
       each move needs and the kinds of move that are riskier. The evidence
       behind each lens, and how strong it is, is in

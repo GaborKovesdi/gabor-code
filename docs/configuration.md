@@ -16,6 +16,7 @@ of the plugin that use them (README, Status).
   "level": 2,
   "language": "Hungarian",
   "role": "owner",
+  "agents": { "review": { "count": 4, "model": "sonnet" }, "refactor": { "count": 4 } },
   "include": ["apps/**", "packages/**", "scripts/**"],
   "exclude": ["packages/db/prisma/migrations/**", "**/*.snap"],
   "since": "4f2a9c1",
@@ -50,6 +51,13 @@ of the plugin that use them (README, Status).
   the design reaches the conversation, and which technical decisions come to
   the person; every file is written in full whatever it says. `architect` when
   left out.
+- **`agents`**: how many subagents run at once, and on which model, so the
+  lead can spend tokens as they choose. `review.count` is the most review
+  agents `/audit` runs in one round, its passes across the project included;
+  `review.model` is their model: `haiku`, `sonnet`, `opus` or `fable`.
+  `refactor.count` is the most refactoring lenses run at once (METHOD rule 6);
+  the lenses design the change, so they keep the session's model and take no
+  `model`. Each count is 1 to 8. The defaults are those shown.
 - **`include`**: the files the map covers, as glob patterns; all tracked files
   when left out. Documentation, generated files and fixtures usually stay
   outside.
