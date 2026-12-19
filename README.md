@@ -30,7 +30,8 @@ tried on a real project before the next.
 | `adr`, `rdr`, `document-module` | 6 (document), 10, 16 | planned |
 | `/plan`, `/refactor` | 6 (refactor), 14, 16, 17 | planned |
 | `ui-slice` | 15 | planned |
-| `/adopt` | all, by level | planned |
+| `/adopt`, level 2: the configuration, the map, the state documents, in one commit | 2, 3, 4, 7, 11, 19 | 0.5.0 |
+| `/adopt`, level 3 | all | planned |
 
 The scripts need Node 22.5 or later, whatever the project's own stack.
 
@@ -61,8 +62,10 @@ In Claude Code:
 /plugin install gabor-code@gabor-code
 ```
 
-The commands are then `/gabor-code:audit` and the rest; where no other command
-has the name, the short `/audit` works too.
+The commands are then `/gabor-code:adopt`, `/gabor-code:audit` and the rest;
+where no other command has the name, the short `/adopt` works too. `/adopt`
+writes the configuration, and from then on every session in the project starts
+with the method's rules.
 
 ## Trying it without installing
 
@@ -84,14 +87,14 @@ METHOD.md         the method, its rules numbered for citing ("METHOD 7")
 COMMANDS.md       the steps of /adopt, /plan, /audit and /refactor
 docs/             the configuration (configuration.md) and the research behind
                   the rules (research/)
-skills/           audit, the command the lead starts; review-module and
+skills/           adopt and audit, the commands the lead starts; review-module and
                   blueprint, the skills the agent uses when the work calls
                   for them
 hooks/            the session start, in a project with a configuration
 tools/            the scripts: modules, blueprint, session-start
 ```
 
-To come, as the Status table says: the other commands and skills (adopt, plan,
+To come, as the Status table says: the other commands and skills (adopt's level 3, plan,
 refactor, finish-slice, document-module, adr, rdr, ui-slice); `agents/`, the
 generic reviewers; more hooks: the health report, the command guard and the
 notice on a critical path; more scripts, which `/adopt` copies into a project
