@@ -344,7 +344,8 @@
   document.getElementById('tb-note').innerHTML =
     `Due at 100%: ${t.commits} commits since the module's last pass, or changed lines equal to ${t.share === 1 ? 'its size' : `${t.share * 100}% of its size`}.` +
     (data.uncommitted ? ` ${data.uncommitted} files had changes not yet committed when this was drawn.` : '') +
-    (data.unclaimed ? ` <span class="due-2">${data.unclaimed} files belong to no module.</span>` : '');
+    (data.unclaimed ? ` <span class="due-2">${data.unclaimed} files belong to no module.</span>` : '') +
+    (data.unread.length ? ` <span class="due-2">${data.unread.length} lines under Known defects have no finding ID and are not shown.</span>` : '');
   document.getElementById('tb-links').innerHTML = `<fieldset><legend>Open files</legend>
       <label><input type="radio" name="links" value="editor" checked>in the editor</label>
       ${data.remote ? `<label><input type="radio" name="links" value="remote">on ${esc(data.remote.name)} at ${data.commit.slice(0, 7)}</label>` : ''}

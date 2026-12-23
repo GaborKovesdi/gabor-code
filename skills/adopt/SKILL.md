@@ -1,7 +1,7 @@
 ---
 name: adopt
-description: Bring the method into this project at level 2, record: the configuration with the module map, the language and the role, and the state documents, in one commit, without overwriting anything the project already has. From then on every session starts with the method's rules.
-argument-hint: "[architect | owner]"
+description: Bring the method into this project at level 2 (the configuration with the module map, the language and the role, and the state documents) in one commit, without overwriting anything the project already has. In a project that has it, bring the configuration and the documents up to the installed version, or change the role.
+argument-hint: "[architect | owner | developer]"
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,8 @@ record; level 3, enforce, comes with the gate and the hooks it needs (README,
 Status). The project's own rules win: where they differ from the method's
 defaults, the difference is shown, not overwritten.
 
-Everything written to a file is English (METHOD rule 11). The module script is
+Everything written to a file is in the project's file language, English unless
+its own rules say otherwise (METHOD rule 11). The module script is
 `node "${CLAUDE_PLUGIN_ROOT}/tools/modules.mjs"`, the configuration is described
 in `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`.
 
@@ -24,7 +25,8 @@ What the lead asked for: $ARGUMENTS
 - The scripts need Node 22.5 or later: check `node --version`. Without it, tell
   the lead what to install, and stop.
 - **`.claude/method.json` exists** with `level` 2 or more: the project has
-  adopted the method. Say so, offer `/audit`, and stop.
+  adopted the method, so this is an update. Go to [Updating](#updating-an-adopted-project)
+  and follow only that.
 - **The project has no code of its own yet**: the modules are cut when there is
   code to cut (METHOD, "Starting"). Say so, and stop.
 
@@ -39,7 +41,10 @@ The language is the one the lead writes in unless they name another. The role
   contracts, with code only as a pointer;
 - **owner**: you decide what the product does; you hear what the people using
   it would see or lose, and the technical choices come to you only when they
-  change that.
+  change that;
+- **developer**: you work on the code too; you hear each change file by file,
+  what it did before and does now, why, and its tests, and the code-level
+  choices with a real alternative come to you.
 
 From here on, speak to the lead in that language, at that depth.
 
@@ -110,7 +115,17 @@ Item by item from the plan, and the agents (`agents` in the configuration: how
 many review agents at once and on which model, how many refactoring lenses; the
 defaults are 4 on `sonnet`, and 4). Nothing is written before this.
 
-**Done when** every *create* and *conflict* has the lead's answer.
+Then where the counting starts (`since`). Run `modules.mjs --config <draft>` and
+recommend one: the last commit that reviewed or cleaned up the whole codebase,
+if there was one; the current commit, where the whole history leaves most
+modules past the warning line, saying that the decay before it is then not
+measured; otherwise nothing, the whole history.
+
+Where the project's own rules ask for another language in its files, that is a
+*conflict*: the lead's answer goes into `fileLanguage`.
+
+**Done when** every *create* and *conflict* has the lead's answer, and `since` is
+settled.
 
 ## 7. Applied
 
@@ -118,9 +133,14 @@ An existing file is never overwritten: a new file is created; an existing one is
 merged, with the diff shown first. Leave other uncommitted changes in the
 working tree alone: they may be another agent's.
 
-- **`.claude/method.json`**: `level: 2`, `language`, `role`, `agents`, `since`
-  (the last commit that reviewed or cleaned up the whole codebase, if the lead
-  names one), `documents` for each part kept under another path, `include`,
+**The configuration is written first, alone**: one call in a message of its own,
+and no other file is written until its result is back. Claude Code protects the `.claude` folder and
+asks the lead before a write there: tell them the question is coming. If it is
+refused, write nothing else, show the file's content for them to save, and go on
+once it is there, so the project is never left half changed.
+
+- **`.claude/method.json`**: `level: 2`, `language`, `fileLanguage` when it is not
+  English, `role`, `agents`, `since` when step 6 settled on one, `documents` for each part kept under another path, `include`,
   `exclude` and `modules` from the map. Check it with `modules.mjs --unclaimed`.
 - **The list**, when created:
 
@@ -154,7 +174,7 @@ working tree alone: they may be another agent's.
   ## The method
 
   This project follows gabor-code at level 2 (`.claude/method.json`). The lead
-  is <an architect | an owner>. The state documents: <the list>, <the map>,
+  is <an architect | an owner | a developer>. The state documents: <the list>, <the map>,
   <the register>.
   ```
 
@@ -171,3 +191,47 @@ linked; that every new session now starts with the method's rules and the
 modules past the warning line; which module is the most due, and that `/audit`
 reviews it (the riskiest first, METHOD "Starting"). One revert of the commit
 undoes the adoption.
+
+## Updating an adopted project
+
+A new version of the plugin brings its skills, hook and rules by itself. What it
+cannot reach is what was written into the project. This step brings that along,
+and changes nothing the lead has not approved. The inventory, the map and the
+questions of the steps above are not repeated.
+
+1. **Compare, read only**, with the installed version:
+   - **the configuration**: run `modules.mjs --unclaimed`. An error names a value or a field
+     this version does not take; the files it lists need a module. Then read it
+     against `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`: a field described
+     there and absent here is *new*, with what its default does; a field here that
+     is not described there is *unknown*. If the error is about a value the
+     documentation does describe, the plugin loaded is older than the
+     project's configuration: say so, and stop;
+   - **the state documents** that `documents` names, or the defaults: each one
+     exists, and has the headings and the line shapes of step 7 and METHOD rules 3
+     and 7, which the blueprint reads;
+   - **`CLAUDE.md`**: its section on the method names the level, the role and the
+     paths the configuration has.
+
+   **Done when** each of the three has been compared.
+2. **Show the differences**, one row each: what it is, what the project has, what
+   this version expects, what happens if it stays as it is, and a proposal. A role
+   given above that differs from the configuration's is one of them, in both the
+   configuration and `CLAUDE.md`. A field left out on purpose works on its default,
+   so it is offered, not called missing. With no difference, say that the project
+   is up to date, and stop: there is no commit.
+
+   **Done when** each row has the lead's answer.
+3. **Apply what was approved**, as step 7 does, the configuration first and alone,
+   its result awaited before any other write: a value the project set is never
+   replaced by a default, no finding, accepted risk, module ID or register entry is
+   dropped or renumbered, and a document whose shape changes keeps every line's
+   content. Run `modules.mjs --unclaimed` again. Then one commit of these files,
+   staged by path, the message written to a file: "The project's method files match
+   gabor-code <version>: …", the version read from
+   `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. No push.
+
+   **Done when** the script stops on nothing, and the commit holds only what was
+   approved.
+4. **Tell**, as in step 8: what changed, what was left as it was and what that
+   means, and that a new session picks up a changed role or language.

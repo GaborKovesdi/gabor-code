@@ -13,9 +13,11 @@ The whole project, or the modules the lead picks, reviewed and recorded
 Speak to the lead in the project's language (`language` in
 `.claude/method.json`; without it, the language the lead writes in), at
 the depth of their `role` (METHOD rule 19): an architect hears modules,
-boundaries and contracts, with code only as a pointer; an owner, what the people
+boundaries and contracts, with code only as a pointer; a developer, the files,
+functions and tests, with `file:line`; an owner, what the people
 using the product would see or lose. The record is written in full whatever the role.
-Everything written to a file is English (METHOD rule 11).
+Everything written to a file is in the configuration's `fileLanguage`, English
+when left out (METHOD rule 11).
 
 The module script is `node "${CLAUDE_PLUGIN_ROOT}/tools/modules.mjs"`, the
 configuration is described in `${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`, and
@@ -36,7 +38,7 @@ tell the lead what to install, and stop.
   `${CLAUDE_PLUGIN_DATA}/audits/<repository folder name>-<YYYY-MM-DD>/`; if that
   variable was not filled in, a folder of the same name in the system's temporary
   directory. Create it, and name its full path to the lead. Unless their
-  request makes it plain, ask their role (architect or owner, each in a
+  request makes it plain, ask their role (architect, owner or developer, each in a
   sentence); it goes into the draft configuration.
 
 **Done when** the level and the role are known and, at level 1, the output
@@ -150,7 +152,8 @@ level 1, in the README, and the blueprint is drawn.
 ## 6. Tell
 
 In the project's language, at the depth of the role: the findings of each
-module by priority, each P1 in a sentence (to an owner, by its effect), which
+module by priority, each P1 in a sentence (to an owner, by its effect; to a developer, with its
+`file:line`, trigger and proposed change), which
 one to repair first, and where the record and the blueprint
 are. At level 1, say
 that nothing in the repository changed, and that `/adopt` would bring the map and

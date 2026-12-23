@@ -23,7 +23,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, lines, measure, readConfig } from './modules.mjs';
+import { git, isStarted, lines, measure, readConfig } from './modules.mjs';
 
 const DOCUMENTS = {
   openWork: 'docs/open-work.md',
@@ -61,8 +61,10 @@ const firstSentence = (text) => {
 /**
  * The list's known defects and refactoring debt (METHOD rule 3), one entry per
  * line that starts with a finding's ID: `- **M05-04** · P2 · 05, 09 — text`.
+ * A line written by hand may miss the bold or use another bullet or dash; one
+ * that still has no ID goes into `unread`, so that no defect is dropped unsaid.
  */
-export const parseOpenWork = (text, ids) => {
+export const parseOpenWork = (text, ids, unread = []) => {
   const entries = [];
   let kind = null;
   let label = null;
@@ -91,13 +93,14 @@ export const parseOpenWork = (text, ids) => {
       continue;
     }
     if (!kind) continue;
-    if (/^- \*\*[A-Za-z0-9]+-\d+\*\*/.test(line)) {
+    if (/^[-*+] (?:\*\*[A-Za-z0-9]+-\d+\*\*|[A-Za-z0-9]+-\d+(?=\s*[·,]))/.test(line)) {
       finish();
       current = { kind, label, text: line.slice(2) };
     } else if (current && /^\s+\S/.test(line)) {
       current.text += ` ${line.trim()}`;
     } else {
       finish();
+      if (kind !== 'debt' && /^[-*+] /.test(line)) unread.push(line);
     }
   }
   finish();
@@ -105,8 +108,10 @@ export const parseOpenWork = (text, ids) => {
 };
 
 const toEntry = ({ kind, label, text }, ids) => {
-  const head = /^((?:\*\*[A-Za-z0-9]+-\d+\*\*[,\s]*(?:and\s+)?)+)·\s*(?:(P\d)\s*·\s*)?(.*?)\s+—\s+([\s\S]*)$/.exec(text);
-  const found = [...(head?.[1] ?? text).matchAll(/\*\*([A-Za-z0-9]+-\d+)\*\*/g)].map((match) => match[1]);
+  const head = /^((?:(?:\*\*)?[A-Za-z0-9]+-\d+(?:\*\*)?[,\s]*(?:and\s+)?)+)·\s*(?:(P\d)\s*·\s*)?(.*?)\s+[—–-]\s+([\s\S]*)$/.exec(text);
+  const found = head
+    ? head[1].match(/[A-Za-z0-9]+-\d+/g)
+    : [/^(?:\*\*)?([A-Za-z0-9]+-\d+)/.exec(text)[1]];
   const where = head?.[3] ?? '';
   const body = head?.[4] ?? text;
   let modules = where.split(',').map((part) => part.trim()).filter((id) => ids.has(id));
@@ -163,6 +168,15 @@ export const parseCriticalPaths = (text, tracked, ownerOf) => {
     });
   }
   return points;
+};
+
+/** A module's latest review: by the date in its name, or else its last change. */
+export const latestReview = (reviews, id) => {
+  const key = (doc) => {
+    const named = /-(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.md$/.exec(doc.path);
+    return `${named?.[1] ?? doc.date ?? ''} ${(named?.[2] ?? '').padStart(3, '0')}`;
+  };
+  return reviews.filter((doc) => doc.prefix === id).sort((a, b) => key(b).localeCompare(key(a)))[0] ?? null;
 };
 
 /** The Markdown documents of a folder, each with its title and last change. */
@@ -319,7 +333,7 @@ const build = (configPath) => {
   const modules = refactor.modules.map((module) => {
     const documented = docsOf.get(module.id);
     const chapter = chapterOf.get(module.id);
-    const review = reviews.find((doc) => doc.prefix === module.id) ?? null;
+    const review = latestReview(reviews, module.id);
     return {
       id: module.id,
       name: module.name,
@@ -353,6 +367,8 @@ const build = (configPath) => {
   const places = layout(modules, edges);
   modules.forEach((module, i) => Object.assign(module, places[i]));
 
+  const unread = [];
+  const findings = parseOpenWork(readText(documents.openWork), ids, unread);
   const project = basename(git('rev-parse', '--show-toplevel').trim());
   return {
     project,
@@ -369,7 +385,8 @@ const build = (configPath) => {
     map: existsSync(documents.map) ? documents.map : null,
     modules,
     edges,
-    findings: parseOpenWork(readText(documents.openWork), ids),
+    findings,
+    unread,
     openWork: existsSync(documents.openWork) ? documents.openWork : null,
     points: parseCriticalPaths(readText(documents.criticalPaths), tracked, refactor.ownerOf),
     criticalPaths: existsSync(documents.criticalPaths) ? documents.criticalPaths : null,
@@ -415,6 +432,32 @@ const selfTest = () => {
   assert.equal(slow.reopen, 'Reopen when a customer reports it.');
   assert.deepEqual([debt.kind, debt.everywhere, debt.modules], ['debt', true, []]);
 
+  const unread = [];
+  const byHand = parseOpenWork(
+    [
+      '## Known defects',
+      '### Untriaged',
+      '- M05-05 · P1 · 05 — Not bold.',
+      '* **M05-06** · P1 · 05 - A star and a hyphen.',
+      '- **M05-07** · P2 · 05 – An en dash - and a hyphen.',
+      '- A defect with no ID.',
+      '  Its second line.',
+    ].join('\n'),
+    ids,
+    unread,
+  );
+  assert.deepEqual(byHand.map((entry) => [entry.ids[0], entry.priority]), [['M05-05', 'P1'], ['M05-06', 'P1'], ['M05-07', 'P2']]);
+  assert.equal(byHand[2].text, 'An en dash - and a hyphen.');
+  assert.deepEqual(unread, ['- A defect with no ID.'], 'a line that cannot be read is told');
+
+  const report = (path, date = null) => ({ path, date, prefix: '05' });
+  const second = report('docs/reviews/05-billing-2026-12-22-2.md');
+  assert.equal(
+    latestReview([report('05-billing.md', '2026-10-01'), second, report('05-billing-2026-12-22.md', '2026-12-23')], '05'),
+    second,
+  );
+  assert.equal(latestReview([second], '09'), null);
+
   const register = [
     '# Critical paths',
     '### CP-01 · The session context',
@@ -444,7 +487,7 @@ const selfTest = () => {
   console.log('blueprint.mjs self-test passed.');
 };
 
-const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = isStarted(import.meta.url);
 if (isMain && argv.includes('--self-test')) {
   try {
     selfTest();
@@ -470,6 +513,7 @@ if (isMain && argv.includes('--self-test')) {
     const file = join(out, `blueprint-${data.project}-${data.drawn}-${data.commit.slice(0, 7)}.html`);
     writeFileSync(file, page);
     console.log(file);
+    for (const line of data.unread) console.error(`No finding ID, so not on the blueprint: ${line}`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 2;

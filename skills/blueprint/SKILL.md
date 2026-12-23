@@ -29,7 +29,8 @@ What the lead asked for: $ARGUMENTS
 3. **Draw it:**
    `node "${CLAUDE_PLUGIN_ROOT}/tools/blueprint.mjs" --config <configuration> --out <folder>`.
    It prints the page's path. If it stops on the configuration, show its message:
-   it names what is wrong.
+   it names what is wrong. A line it reports without a finding ID is on the list
+   but not on the page: name each to the lead.
 4. **Tell**, in a few lines: the page's full path; how many modules are due, and
    the most due; the open findings by priority, each P1 by its ID; and that the
    page loads nothing from the network but holds the findings, so it is shared

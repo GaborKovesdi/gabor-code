@@ -13,9 +13,11 @@ trailer.
 Speak to the lead in the project's language (`language` in
 `.claude/method.json`; without it, the language the lead writes in), at
 the depth of their `role` (METHOD rule 19): an architect hears modules,
-boundaries and contracts, with code only as a pointer; an owner, what the people
+boundaries and contracts, with code only as a pointer; a developer, the files,
+functions and tests, with `file:line`; an owner, what the people
 using the product would see or lose.
-Everything written to a file is English (METHOD rule 11).
+Everything written to a file is in the configuration's `fileLanguage`, English
+when left out (METHOD rule 11).
 
 **Where things are.** The configuration is `.claude/method.json`
 (`${CLAUDE_PLUGIN_ROOT}/docs/configuration.md`); its `documents` say where the
@@ -78,8 +80,9 @@ to storage and back, or the report says which could not be and why.
 
 ## 3. Write each finding
 
-- **ID**: the module's next free number after every ID in its reports and on
-  the list: `M05-04`, or `M05-01` for a module never reviewed.
+- **ID**: the module's next free number after every ID in its reports, on
+  the list and in the history's `Fixes:` trailers
+  (`git log --grep="^Fixes: M05-" --format=%B`), since an ID is never used twice: `M05-04`, or `M05-01` for a module never reviewed.
 - **Priority** (METHOD rule 2): **P1** is harm that cannot be taken back: it
   reads or writes another person's data, breaks authentication or who may read
   a row, opens a credential, loses data or leaves it wrong for good (a record
@@ -99,8 +102,13 @@ apart from the defects.
 
 ## 4. Record it
 
+A report is a new file each time: an earlier one is never overwritten or renamed,
+since the list links to it and its IDs live there. A second one on the same day
+ends in `-2`.
+
 **Under `/audit`**, write only the report, where the audit says: its output
-folder at level 1, the reviews folder at level 2 or 3, as `<id>-<module-slug>.md`
+folder at level 1, the reviews folder at level 2 or 3, as
+`<id>-<module-slug>-<YYYY-MM-DD>.md`
 in the shape of [report-template.md](report-template.md). Return to the audit the
 list lines, the map cell and the changes to the critical paths register, as text:
 the audit writes the shared files once, so reviews running at the same time do
@@ -108,8 +116,8 @@ not overwrite each other. At level 1 nothing goes into the repository.
 
 **Reviewing on its own, at level 2 or 3:**
 
-1. The report: `<reviews folder>/<id>-<module-slug>.md`, in the shape of
-   [report-template.md](report-template.md).
+1. The report: `<reviews folder>/<id>-<module-slug>-<YYYY-MM-DD>.md`, in the
+   shape of [report-template.md](report-template.md).
 2. The list: each defect under **Known defects → Untriaged**, one line,
    `- **M05-04** · P2 · 05 — <one sentence> ([report](<link>))`; each refactoring
    proposal under **Refactoring debt**; a known defect found repaired leaves the
@@ -127,5 +135,6 @@ in what is returned to the audit.
 ## 5. Tell
 
 In the project's language, at the depth of the role: how many findings of each
-priority, each P1 in a sentence, and which one to repair first. Under `/audit`, return this summary and
+priority, each P1 in a sentence, and which one to repair first; to a developer,
+each P1 and P2 with its `file:line`, trigger and proposed change. Under `/audit`, return this summary and
 the report's path to the audit instead of the lead.

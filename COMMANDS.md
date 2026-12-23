@@ -21,7 +21,7 @@ The method brought into a project, new or existing, without losing anything
 the project already has. The project's own rules win: where they differ from
 the method's defaults, the difference is shown, not overwritten.
 
-1. **The role first** (rule 19): architect or owner, each told in a
+1. **The role first** (rule 19): architect, owner or developer, each told in a
    sentence, so that everything after it is told at the depth chosen. It goes
    into the configuration with the rest, and into a line of the project's
    `CLAUDE.md`, which every skill reads, the project's own and other plugins'
@@ -47,6 +47,11 @@ the method's defaults, the difference is shown, not overwritten.
 6. **Verified.** The health report and the checks run, and the result is told to
    the lead.
 
+Run again in a project that has the method, it updates: the configuration, the
+state documents and the section in `CLAUDE.md` are compared with the installed
+version, the differences shown, and only those the lead approves applied, in one
+commit. A value the project set is never replaced by a default.
+
 A project's own skill that does the job of one of the method's is removed only
 once the method's skill and the project's configuration cover it, each removal
 in a commit of its own.
@@ -57,7 +62,7 @@ The method comes in by levels, each approved on its own:
 | --- | --- | --- |
 | 0, installed | Nothing. The plugin's hooks do nothing in a project without the method's configuration. | The commands are available. |
 | 1, trial | Nothing in the repository. `/plan` and `/audit` only read, and the audit's report is written outside the repository. | A look at what the method would find. |
-| 2, record | The documents: the configuration, the map, the list, the register, the RDRs. Nothing is enforced. | `/audit` and `/refactor` record in the project. |
+| 2, record | The documents: the configuration, the map, the list, the register, the RDRs. Every session starts with the rules; nothing is enforced. | `/audit` and `/refactor` record in the project. |
 | 3, enforce | The hooks, the command guard, the ratchet, the pre-commit hook, the gate. | The whole method. |
 
 By rule of METHOD.md:
@@ -123,7 +128,8 @@ approves.
 At the owner's role, the plan is put to the person as what changes for the
 people using the product, its risks, what it costs, and the decisions that are
 theirs; the slices are kept for the agents. At the architect's, as the modules,
-boundaries and contracts it changes.
+boundaries and contracts it changes. At the developer's, as those and the slices
+themselves, with the files and functions each one changes and its tests.
 
 ## /audit
 

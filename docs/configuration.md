@@ -6,7 +6,8 @@ project: `/audit` keeps a draft of the same file outside the repository and
 passes it to the scripts with `--config <file>`.
 
 The plugin's scripts read it as data and check its shape before using it, so a
-mistake is named instead of miscounted. Every field but `modules` is optional.
+mistake is named instead of miscounted: a field they do not know is an error,
+not ignored. Every field but `modules` is optional.
 The fields for the check commands, the reviewers, the interface, the ratchet and
 the guarded commands (METHOD, "What a project configures") arrive with the parts
 of the plugin that use them (README, Status).
@@ -15,6 +16,7 @@ of the plugin that use them (README, Status).
 {
   "level": 2,
   "language": "Hungarian",
+  "fileLanguage": "English",
   "role": "owner",
   "agents": { "review": { "count": 4, "model": "sonnet" }, "refactor": { "count": 4 } },
   "include": ["apps/**", "packages/**", "scripts/**"],
@@ -45,9 +47,14 @@ of the plugin that use them (README, Status).
 - **`level`**: the level adopted, 1 to 3 (COMMANDS.md, `/adopt`). Without the
   file, a project is at level 0 or 1.
 - **`language`**: the language the agents speak with the lead (METHOD rule
-  11). Every file is written in English whatever it says. Without it, the agents
+  11). It does not change the language of the files. Without it, the agents
   answer in the language the lead writes in.
-- **`role`** (METHOD rule 19): `architect` or `owner`. It sets how much of
+- **`fileLanguage`**: the language everything in the repository is written in
+  (METHOD rule 11), for a project whose own rules ask for another than English;
+  `English` when left out. The headings and labels the scripts read in the state
+  documents (`## Known defects`, `### Untriaged`, `Accepted on`, `Files:`) stay
+  English.
+- **`role`** (METHOD rule 19): `architect`, `owner` or `developer`. It sets how much of
   the design reaches the conversation, and which technical decisions come to
   the person; every file is written in full whatever it says. `architect` when
   left out.
@@ -67,10 +74,12 @@ of the plugin that use them (README, Status).
 - **`since`**: the commit the counting starts from, for a module that has not
   had a pass yet; the first commit when left out. A pass recorded before it is
   ignored. Set it to the last commit that reviewed or cleaned up the whole
-  codebase, if there was one.
+  codebase, if there was one. Where the whole history leaves nearly every module
+  due, so that the count no longer tells them apart, set it to the commit the
+  method was adopted at: the decay before it is then not measured.
 - **`thresholds`** (METHOD rules 5 and 13): a module is due once `commits`
   commits changed it since its last `Refactored:` trailer, or once the lines they
-  changed reach `share` times its size; its documentation once `docsCommits`
+  changed reach `share` times its size (METHOD rule 5 says which lines count); its documentation once `docsCommits`
   commits or `docsShare` times its size changed since its `Documented:` trailer.
   At `warn` percent a task in the module says so first; above `stop` percent a
   feature commit in it needs `Deferred: <reason>`. The defaults are those shown.
@@ -106,6 +115,21 @@ repository root, with forward slashes:
 | `apps/web/src/app/[[]id[]]/**` | a folder literally named `[id]`: square brackets are a character class, so each is written as `[[]` and `[]]` |
 | `**/.eslintrc` | a file whose name starts with a dot: `*` and `**` never match a leading dot unless the pattern has one |
 
+## An extension of Business Central
+
+Patterns to start from, not tried on a real project yet. Counting only the AL
+source keeps the generated translations (`.xlf`) and the report layouts
+(`.rdl`, `.rdlc`, `.docx`, `.xlsx`) out, whose lines would drown the code's:
+
+```json
+"include": ["**/*.al"],
+"exclude": ["**/*.PermissionSet.al"]
+```
+
+A module's patterns follow the feature through its objects: a feature's folder
+(`src/Payments/**`), or its objects' names (`**/*Payment*.al`) where the folders
+are by object type.
+
 ## Checking it
 
 ```
@@ -117,4 +141,5 @@ node "<plugin>/tools/blueprint.mjs" --out <dir> the blueprint, drawn from all of
 ```
 
 A module that owns no file is flagged too: a pattern that stopped matching would
-hide its changes in another module. The script needs Node 22.5 or later.
+hide its changes in another module. So is a trailer that names no module
+(`Refactored: 5` for `05`): it restarted no count. The script needs Node 22.5 or later.

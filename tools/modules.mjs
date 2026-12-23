@@ -10,7 +10,10 @@
  * naming it (`Documented:` with --docs); before it has one, the configuration's
  * `since`, or the first commit. A module is due once the commits that changed it
  * since reach the threshold, or once the lines they changed reach the given
- * share of its size. A module with a `chapter` is documented in that module's
+ * share of its size. A commit that creates or deletes a file counts as a commit,
+ * but that file's lines do not: a new module is not decay, nor is removing dead
+ * code. Changes of whitespace alone, line endings included, count as nothing.
+ * A module with a `chapter` is documented in that module's
  * chapter, so with --docs its files count toward that module.
  *
  *   node modules.mjs [--docs]            every module, the most due first
@@ -25,7 +28,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,13 +39,24 @@ if (typeof posix.matchesGlob !== 'function') {
 }
 
 const DEFAULT_THRESHOLDS = { commits: 30, share: 1, docsCommits: 20, docsShare: 0.5, warn: 150, stop: 200 };
-const ROLES = ['architect', 'owner']; // METHOD rule 19
+const FIELDS = ['$schema', 'level', 'language', 'fileLanguage', 'role', 'agents', 'include', 'exclude', 'since', 'thresholds', 'documents', 'modules'];
+const DOCUMENTS = ['openWork', 'map', 'reviews', 'criticalPaths', 'decisions', 'refactoringDecisions', 'technical', 'glossary'];
+const ROLES = ['architect', 'owner', 'developer']; // METHOD rule 19
 const REVIEW_MODELS = ['haiku', 'sonnet', 'opus', 'fable']; // the Agent tool's model names
 
 export const git = (...args) =>
   execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
 export const lines = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
 export const matches = (file, globs) => globs.some((glob) => posix.matchesGlob(file, glob));
+
+/** Whether a script was started itself, not imported; a link to it is followed first. */
+export const isStarted = (url) => {
+  try {
+    return realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(url));
+  } catch {
+    return false;
+  }
+};
 
 /** The path a file has now, from numstat's `a/{old => new}/b` or `old => new`. */
 const currentPath = (path) =>
@@ -82,12 +96,29 @@ export const readConfig = (text, source) => {
     }
     return value;
   };
-  if (!Array.isArray(config?.modules) || config.modules.length === 0) fail('`modules` must list at least one module');
+  const known = (value, names, where) => {
+    if (value === undefined) return;
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(`${where} must be an object`);
+    const unknown = Object.keys(value).find((key) => !names.includes(key));
+    if (unknown !== undefined) fail(`${where} has an unknown field \`${unknown}\`; it takes ${names.join(', ')}`);
+  };
+  known(config, FIELDS, 'the configuration');
+  known(config.thresholds, Object.keys(DEFAULT_THRESHOLDS), '`thresholds`');
+  known(config.documents, DOCUMENTS, '`documents`');
+  for (const [key, value] of Object.entries(config.documents ?? {})) {
+    if (typeof value !== 'string' || value === '') fail(`documents.${key} must be a path`);
+  }
+  if (config.level !== undefined && ![1, 2, 3].includes(config.level)) fail('`level` must be 1, 2 or 3');
+  for (const key of ['language', 'fileLanguage']) {
+    if (config[key] !== undefined && (typeof config[key] !== 'string' || config[key] === '')) fail(`\`${key}\` must name a language`);
+  }
+  if (!Array.isArray(config.modules) || config.modules.length === 0) fail('`modules` must list at least one module');
   const ids = new Set();
   for (const [index, module] of config.modules.entries()) {
     if (typeof module?.id !== 'string' || !/^[A-Za-z0-9]+$/.test(module.id)) {
       fail(`modules[${index}].id must be a short id such as "05"`);
     }
+    known(module, ['id', 'name', 'paths', 'chapter'], `module ${module.id}`);
     if (ids.has(module.id)) fail(`the module id ${module.id} is used twice`);
     ids.add(module.id);
     if (typeof module.name !== 'string' || module.name === '') fail(`module ${module.id} needs a name`);
@@ -154,7 +185,17 @@ export const measure = (config, docs) => {
     else unclaimed.push(file);
   }
 
-  const start = config.since ?? lines(git('rev-list', '--max-parents=0', 'HEAD')).at(-1);
+  if (config.since !== undefined) {
+    try {
+      execFileSync('git', ['rev-parse', '--verify', '--quiet', '--end-of-options', `${config.since}^{commit}`], { stdio: 'ignore' });
+    } catch {
+      throw new Error(`\`since\` names no commit of this repository: ${config.since}`);
+    }
+  }
+  // In full, so that it compares with the hashes of the history below.
+  const start = config.since
+    ? git('rev-parse', `${config.since}^{commit}`).trim()
+    : lines(git('rev-list', '--max-parents=0', 'HEAD')).at(-1);
   const after = new Map();
   const commitsAfter = (base) => {
     if (!after.has(base)) after.set(base, new Set(lines(git('rev-list', '--no-merges', `${base}..HEAD`))));
@@ -164,11 +205,13 @@ export const measure = (config, docs) => {
   // Newest first, so the first commit naming a module is its last pass. A pass
   // before `since` is ignored: counting starts there.
   const lastPass = new Map();
+  const strayTrailers = []; // a trailer naming no module restarts no count, so it is told
   const format = `--format=%H %(trailers:key=${trailer},valueonly,separator=%x2C)`;
   for (const line of lines(git('log', `--grep=^${trailer}:`, format))) {
     const [commit, ...rest] = line.split(' ');
     if (commit !== start && !commitsAfter(start).has(commit)) continue;
     for (const id of rest.join(' ').split(',').map((id) => id.trim()).filter(Boolean)) {
+      if (!modules.some((module) => module.id === id)) strayTrailers.push({ commit, trailer: `${trailer}: ${id}` });
       if (!lastPass.has(id)) lastPass.set(id, commit);
     }
   }
@@ -179,12 +222,18 @@ export const measure = (config, docs) => {
 
   // Newest first, so a rename is seen before the commits under the older path,
   // and a file's own counts follow it across renames. A module's counts stay
-  // with the path each commit changed.
+  // with the path each commit changed. Renames are asked for by name, so that a
+  // person's own git settings do not change the count.
   const renamedTo = new Map();
-  const log = git('log', '--no-merges', '--numstat', '--format=%x00%H', `${start}..HEAD`);
+  const log = git('log', '--no-merges', '-M', '-w', '--raw', '--numstat', '--format=%x00%H', `${start}..HEAD`);
   for (const entry of log.split('\0').filter(Boolean)) {
-    const [commit, ...changes] = entry.trim().split('\n');
-    for (const change of changes.filter(Boolean)) {
+    const [commit, ...rows] = entry.trim().split('\n');
+    const status = new Map(); // A, D, M or R, by the path the file has after the commit
+    for (const row of rows.filter((row) => row.startsWith(':'))) {
+      const [head, ...paths] = row.split('\t');
+      status.set(paths.at(-1), head.split(' ').at(-1)[0]);
+    }
+    for (const change of rows.filter((row) => row && !row.startsWith(':'))) {
       const [added, deleted, path] = change.split('\t');
       const file = currentPath(path);
       const now = renamedTo.get(file) ?? file;
@@ -192,7 +241,10 @@ export const measure = (config, docs) => {
       if (!counted(file)) continue;
       const module = countsFor(ownerOf(file));
       if (!module || !commitsAfter(module.base).has(commit)) continue;
-      const changed = (Number(added) || 0) + (Number(deleted) || 0);
+      const whole = ['A', 'D'].includes(status.get(file));
+      const changed = whole ? 0 : (Number(added) || 0) + (Number(deleted) || 0);
+      // Only whitespace changed; a binary file has no counts, and is kept.
+      if (changed === 0 && status.get(file) === 'M' && added !== '-') continue;
       module.commits.add(commit);
       module.changed += changed;
       const owned = module.files.get(now);
@@ -216,6 +268,7 @@ export const measure = (config, docs) => {
     commitsDue,
     shareDue,
     start,
+    strayTrailers,
   };
 };
 
@@ -228,7 +281,7 @@ const run = (args, configPath) => {
     throw new Error(`No configuration at ${configPath}. Write one (docs/configuration.md), or pass --config <file>.`);
   }
   const config = readConfig(readFileSync(configPath, 'utf8'), configPath);
-  const { modules, unclaimed, ownerOf, counted, commitsDue, shareDue } = measure(config, docs);
+  const { modules, unclaimed, ownerOf, counted, commitsDue, shareDue, strayTrailers } = measure(config, docs);
   const [chosen, ...files] = rest;
 
   if (chosen === '--unclaimed') {
@@ -277,6 +330,9 @@ const run = (args, configPath) => {
   }
   if (unclaimed.length > 0) {
     console.log(`\n${unclaimed.length} files belong to no module: --unclaimed lists them (METHOD rule 4).`);
+  }
+  for (const { commit, trailer } of strayTrailers) {
+    console.log(`\n${commit.slice(0, 7)} says "${trailer}", which is no module's id: it restarted no count.`);
   }
   return unclaimed.length > 0 || modules.some((module) => module.files.size === 0) ? 1 : 0;
 };
@@ -339,6 +395,27 @@ const selfTest = () => {
     assert.equal(b.changed, 1);
     assert.deepEqual(unclaimed, [], 'c/ is excluded, docs/ is not included');
 
+    const of = (id) => measure(config, false).modules.find((module) => module.id === id);
+    write('a/x.ts', numbered(500));
+    commit('A new file in module a');
+    assert.equal(of('a').changed, 2, "a new file's lines are not decay");
+    assert.equal(of('a').commits.size, 3, 'its commit counts');
+    git('rm', '-q', 'a/x.ts');
+    commit('Dead code leaves module a');
+    assert.equal(of('a').changed, 2, 'nor are the lines of a deleted file');
+    write('b/y.ts', numbered(6).replace(/\n/g, '\r\n'));
+    commit('Line endings change in module b');
+    assert.equal(of('b').commits.size, 1, 'a change of line endings counts as nothing');
+    assert.equal(of('b').changed, 1);
+    git('config', 'diff.renames', 'false');
+    assert.equal(of('a').files.get('a/w.ts').commits, 2, "the count does not depend on a person's git settings");
+    git('commit', '-q', '--allow-empty', '-m', 'A pass with a mistyped id\n\nRefactored: B');
+    assert.deepEqual(measure(config, false).strayTrailers.map(({ trailer }) => trailer), ['Refactored: B']);
+    assert.equal(of('b').commits.size, 1, 'it restarts no count');
+    const since = git('rev-parse', '--short', 'HEAD~1').trim();
+    assert.equal(measure({ ...config, since }, false).start.length, 40, 'a short `since` is read in full');
+    assert.throws(() => measure({ ...config, since: 'nowhere' }, false), /names no commit/);
+
     const docs = measure(config, true).modules[1];
     assert.equal(docs.commits.size, 2, 'no Documented: trailer, so counted from the first commit');
 
@@ -355,7 +432,7 @@ const selfTest = () => {
     const [chapter, ...others] = measure(shared, true).modules;
     assert.deepEqual(others, [], 'a module documented in another chapter is not listed with --docs');
     assert.deepEqual([...chapter.files.keys()], ['a/w.ts', 'b/y.ts'], 'its files count toward the chapter');
-    assert.equal(chapter.commits.size, 4, "the chapter counts both modules' commits");
+    assert.equal(chapter.commits.size, 6, "the chapter counts both modules' commits");
     assert.equal(measure(shared, false).modules.length, 2, 'the refactoring counts each module on its own');
     assert.throws(
       () => readConfig('{"modules": [{"id": "a", "name": "A", "chapter": "c", "paths": ["a/**"]}]}', 'x'),
@@ -367,7 +444,15 @@ const selfTest = () => {
 
     assert.throws(() => readConfig('{"modules": []}', 'x'), /at least one module/);
     assert.throws(() => readConfig('{"modules": [{"id": "core-api", "name": "A", "paths": ["a/**"]}]}', 'x'), /short id/);
-    assert.throws(() => readConfig('{"role": "developer", "modules": [{"id": "a", "name": "A", "paths": ["a/**"]}]}', 'x'), /role/);
+    assert.throws(() => readConfig('{"role": "tester", "modules": [{"id": "a", "name": "A", "paths": ["a/**"]}]}', 'x'), /role/);
+    const withField = (field) => () => readConfig(JSON.stringify({ ...field, modules: [{ id: 'a', name: 'A', paths: ['a/**'] }] }), 'x');
+    withField({ level: 2, language: 'Hungarian', fileLanguage: 'German', documents: { map: 'map.md' } })();
+    assert.throws(withField({ exlude: ['a/**'] }), /unknown field `exlude`/);
+    assert.throws(withField({ thresholds: { commit: 5 } }), /unknown field `commit`/);
+    assert.throws(withField({ documents: { list: 'x.md' } }), /unknown field `list`/);
+    assert.throws(withField({ level: 9 }), /level/);
+    assert.throws(withField({ language: 5 }), /language/);
+    assert.throws(() => readConfig('null', 'x'), /must be an object/);
     const withAgents = (agents) => readConfig(JSON.stringify({ agents, modules: [{ id: 'a', name: 'A', paths: ['a/**'] }] }), 'x');
     withAgents({ review: { count: 2, model: 'haiku' }, refactor: { count: 1 } });
     assert.throws(() => withAgents({ review: { count: 0 } }), /review\.count/);
@@ -392,8 +477,7 @@ const selfTest = () => {
 };
 
 const argv = process.argv.slice(2);
-const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) try {
+if (isStarted(import.meta.url)) try {
   if (argv.includes('--self-test')) {
     selfTest();
   } else {

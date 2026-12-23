@@ -15,7 +15,8 @@ Not a package and not a folder. "Billing and invoices" is a module; "the API" an
 
 1. **What counts.** Set `include` to the folders that hold the project's own
    code, and `exclude` to what is never refactored: generated and vendored code,
-   applied migrations, snapshots, lockfiles, assets, legal texts.
+   applied migrations, snapshots, lockfiles, assets, legal texts. For an extension of
+   Business Central, start from the patterns in the configuration's description.
    **Done when** `git ls-files` filtered by them holds only code the project
    wrote and keeps.
 2. **The entry points.** One Explore agent per top-level area of the code, in one

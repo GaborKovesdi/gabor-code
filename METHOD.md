@@ -1,8 +1,8 @@
 # The gabor-code method
 
 A way for one person, the lead, to direct AI coding agents, several at once,
-on a product that has to last; the lead is an architect or a product owner
-(rule 19). The agents write the code; the lead decides. The method makes sure
+on a product that has to last; the lead is an architect, a product owner
+or a developer (rule 19). The agents write the code; the lead decides. The method makes sure
 that what anyone learns along the way, whether the lead, an agent or a
 reviewer, gets a permanent place, that the state of the code is measured rather
 than guessed, and that the measurement, not the mood of the day, says when to
@@ -127,7 +127,10 @@ in the project's configuration.
 For each module the method counts the commits and the changed lines since its
 last `Refactored:` trailer. By default, the module is due once 30 commits have
 changed it, or once the changed lines add up to its size: patched over once,
-whatever the patches were for. Its documentation chapter is counted the same way from
+whatever the patches were for. A commit that creates or deletes a file counts as
+a commit, but that file's lines do not: a new module is not decay, and removing
+dead code is the opposite of it. A change of whitespace alone, line endings
+included, counts as nothing. Its documentation chapter is counted the same way from
 `Documented:`, and comes due sooner, at 20 commits or half the size: a chapter
 goes out of date long before the code needs restructuring.
 
@@ -144,7 +147,8 @@ When a module is due, it goes through four steps, in this order:
    decisions it cites; then follow **a success, a refusal, a retry and two at
    once** from every entry point through every layer. Findings get IDs,
    priorities, `file:line` evidence, the trigger and impact, a proposed change and
-   the acceptance cases that fail today. A report goes in `docs/reviews/`, a line
+   the acceptance cases that fail today. A report goes in `docs/reviews/`, dated in
+   its name so that it never replaces an earlier one, a line
    per finding on the list. The review repairs nothing.
 2. **Repair.** Each defect through the gate, in its own commit, `Fixes:`.
    Moving code around a known bug hides it.
@@ -297,8 +301,10 @@ messages, decision records, test names, log and error messages.
 - A check reads the tracked source files; an inline marker with a reason lets real
   data through.
 - English is the method's default, not a law over the project: a project whose
-  own rules ask for another language keeps them (`/adopt` shows the difference),
-  and the check is off there.
+  own rules ask for another language keeps them (`/adopt` shows the difference,
+  and `fileLanguage` in the configuration records it), and the check is off
+  there. The headings and labels the scripts read in the state documents stay
+  English.
 
 The repository outlives the conversation, and its next reader may not share the
 lead's language.
@@ -492,29 +498,30 @@ before fixing code.
 *New after the first project; not proven yet.*
 
 The method is for those who steer the work while the agents write the code.
-They know the trade's language, and decide on the design, the product and the
-process rather than on lines of code; they must still know, at every moment,
+They know the trade's language, and most decide on the design, the product and
+the process rather than on lines of code; they must still know, at every moment,
 what the product does, what changed and what is at risk. So the person working
-with the agents picks one of two roles when the method is adopted (`role`;
+with the agents picks one of three roles when the method is adopted (`role`;
 COMMANDS.md, `/adopt`). The role sets how much of the design reaches the
 conversation, and which technical decisions come to them; the code-level
-choices are the agents' in both. The rules call this person the lead, in
-either role.
+choices are the agents', except at the developer's role. The rules call this
+person the lead, in any role.
 
 | Role | The conversation is about | The technical decisions that come to them |
 | --- | --- | --- |
 | **Architect**, a solution designer or architect | Modules and their boundaries, interfaces and contracts, data and who owns it, dependencies, the trade-offs between designs. Code only as a pointer to where something is. | ADRs, and RDRs that reach beyond one module. |
 | **Owner**, a product owner or manager | What a person using the product can do and sees, the flows across modules, risks in terms of people, data, money and time, and what work costs. | Only those that change what the product does or what it costs to run, or that would be expensive to undo, each told as its effect on the product. |
+| **Developer**, a programmer who reads and works on the code too | The change itself: each file and function touched, what it did before and does now, why this way, the signatures, types and data that changed, the callers affected, the tests and the cases they cover, with `file:line` links and short excerpts where they say it faster. | The architect's, and the code-level choices with a real alternative: a new dependency, a pattern the codebase does not use yet, a changed public signature, a schema change. |
 
-- **Both roles decide what is built** and in what order, accept or refuse
-  each risk, and decide what a release holds (Roles).
+- **Every role decides what is built** and in what order, accepts or refuses
+  each risk, and decides what a release holds (Roles).
 - **What is not theirs, the agents decide** within the project's rules and the
   method's, and record as the rules say: an ADR, an RDR, a commit body. The
   person is told in one sentence, at their depth, what was decided and what it
   means for them. The record holds the rest, and one question brings it.
 - **The reversal cost sorts what the table leaves open** (rule 10): a decision
   that is cheap to undo is the agents'; one whose undoing would cost the
-  product time, money or data goes to the person, in either role.
+  product time, money or data goes to the person, in any role.
 - **What the role never changes:**
   - every file is written in full, for its next reader, who may be a developer:
     reviews with `file:line` evidence, commits, decision records, the
@@ -579,7 +586,7 @@ on its date.
 
 ## Roles
 
-- **The lead**, the person working with the agents in one of two roles
+- **The lead**, the person working with the agents in one of three roles
   (rule 19), decides what is built, accepts risks and the decisions their role
   brings them (ADRs, RDRs), and pushes and deploys.
 - **The building agent** takes one slice from the request to the commit, through
@@ -622,7 +629,7 @@ agent's built-in capabilities; their steps are in [COMMANDS.md](COMMANDS.md).
 The method is the same everywhere. What differs per project is data:
 
 - the level adopted (`/adopt`);
-- the spoken language, and the role of the person working with the agents
+- the spoken language, the language of the files (rule 11), and the role of the person working with the agents
   (rule 19);
 - the fast and the full check commands;
 - the modules: ID, name, path patterns, and the files excluded from counting
@@ -652,9 +659,11 @@ The method is the same everywhere. What differs per project is data:
 
 What the first project could not settle, and the next ones should:
 
-- **Does new code count as decay?** The count treats every changed line alike,
-  so a module that grows by a clean new feature comes due as fast as one patched
-  over. Whether new lines need a lower weight is open.
+- **Does new code count as decay?** The lines of a new file do not count (rule 5),
+  but new lines in an existing file count like any other, so a module that grows
+  by a clean new feature inside its files still comes due as fast as one patched
+  over. Whether those lines need a lower weight is open. So is a formatter that
+  moves code across lines: only a change of whitespace within them is left out.
 - **Are the thresholds right elsewhere?** 30 commits, or changed lines equal to
   the module's size, were set on one project.
 - **What do the lenses cost?** A refactoring through four or five lens agents
