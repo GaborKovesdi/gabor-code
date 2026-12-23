@@ -47,6 +47,11 @@ the method's defaults, the difference is shown, not overwritten.
 6. **Verified.** The health report and the checks run, and the result is told to
    the lead.
 
+In a new project, with no code yet, it creates the configuration with an empty
+list of modules, the documents and the section in `CLAUDE.md`, so the rules hold
+from the first commits; where there is no git repository, it offers to make one.
+Run again once there is code, it cuts the modules.
+
 Run again in a project that has the method, it updates: the configuration, the
 state documents and the section in `CLAUDE.md` are compared with the installed
 version, the differences shown, and only those the lead approves applied, in one

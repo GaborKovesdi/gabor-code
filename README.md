@@ -38,6 +38,7 @@ tried on a real project before the next.
 | `ui-slice` | 15 | planned |
 | `/adopt`, level 2: the configuration, the map, the state documents, in one commit | 2, 3, 4, 7, 11, 19 | 0.5.0 |
 | `/adopt` again: an adopted project's files brought up to the installed version | all it wrote | 0.6.0 |
+| `/adopt` in a new project: the rules from the first commit, the modules once there is code | 4 | 0.6.1 |
 | `/adopt`, level 3 | all | planned |
 
 The scripts need Node 22.5 or later, whatever the project's own stack.

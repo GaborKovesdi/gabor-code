@@ -314,6 +314,7 @@ const remoteAt = (commit) => {
 const build = (configPath) => {
   const raw = JSON.parse(readText(configPath));
   const config = readConfig(JSON.stringify(raw), configPath);
+  if (config.modules.length === 0) throw new Error('No modules yet, so there is nothing to draw: /adopt cuts them once there is code.');
   const documents = { ...DOCUMENTS, ...(raw.documents ?? {}) };
   const ids = new Set(config.modules.map((module) => module.id));
   const chapterOf = new Map(config.modules.map((module) => [module.id, module.chapter ?? module.id]));

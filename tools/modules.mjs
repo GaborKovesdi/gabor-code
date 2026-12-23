@@ -15,6 +15,8 @@
  * code. Changes of whitespace alone, line endings included, count as nothing.
  * A module with a `chapter` is documented in that module's
  * chapter, so with --docs its files count toward that module.
+ * A new project has no module until there is code to cut: `modules` is then an
+ * empty list, and nothing is counted, not even a first commit is needed.
  *
  *   node modules.mjs [--docs]            every module, the most due first
  *   node modules.mjs [--docs] <id>       one module's files, the most changed
@@ -112,7 +114,7 @@ export const readConfig = (text, source) => {
   for (const key of ['language', 'fileLanguage']) {
     if (config[key] !== undefined && (typeof config[key] !== 'string' || config[key] === '')) fail(`\`${key}\` must name a language`);
   }
-  if (!Array.isArray(config.modules) || config.modules.length === 0) fail('`modules` must list at least one module');
+  if (!Array.isArray(config.modules)) fail('`modules` must be a list, empty until there is code to cut');
   const ids = new Set();
   for (const [index, module] of config.modules.entries()) {
     if (typeof module?.id !== 'string' || !/^[A-Za-z0-9]+$/.test(module.id)) {
@@ -183,6 +185,10 @@ export const measure = (config, docs) => {
     const owner = countsFor(ownerOf(file));
     if (owner) owner.files.set(file, { lines: lineCount(file), changed: 0, commits: 0 });
     else unclaimed.push(file);
+  }
+  // A new project: nothing to count, and perhaps no commit to count from.
+  if (modules.length === 0) {
+    return { modules, unclaimed, ownerOf, counted, commitsDue, shareDue, start: null, strayTrailers: [] };
   }
 
   if (config.since !== undefined) {
@@ -294,6 +300,10 @@ const run = (args, configPath) => {
     }
     return 0;
   }
+  if (modules.length === 0) {
+    console.log(`No modules yet. ${unclaimed.length === 0 ? 'There is no code to cut.' : `${unclaimed.length} files belong to none: /adopt cuts them into modules (METHOD rule 4).`}`);
+    return unclaimed.length === 0 ? 0 : 1;
+  }
   if (chosen) {
     const module = modules.find((candidate) => candidate.id === chosen);
     const hosted = config.modules.find((candidate) => candidate.id === chosen)?.chapter;
@@ -347,6 +357,8 @@ const selfTest = () => {
     git('config', 'user.email', 'self-test@example.invalid');
     git('config', 'user.name', 'Self test');
     git('config', 'core.autocrlf', 'false');
+    const fresh = readConfig('{"exclude": ["**/*.md"], "modules": []}', 'self-test');
+    assert.deepEqual(measure(fresh, false).modules, [], 'a new project has no module, nor a commit');
     const write = (file, text) => {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, text);
@@ -385,6 +397,7 @@ const selfTest = () => {
     );
     const { modules, unclaimed } = measure(config, false);
     const [a, b] = modules;
+    assert.deepEqual(measure(fresh, false).unclaimed, ['a/w.ts', 'b/y.ts', 'c/z.ts'], 'code that came since is told');
     assert.deepEqual([...a.files.keys()], ['a/w.ts']);
     assert.equal(a.lines, 12);
     assert.equal(a.changed, 2, 'the rename changes no line');
@@ -442,7 +455,7 @@ const selfTest = () => {
     const loose = readConfig(JSON.stringify({ modules: [{ id: 'a', name: 'Module a', paths: ['a/**'] }] }), 'self-test');
     assert.deepEqual(measure(loose, false).unclaimed, ['b/y.ts', 'c/z.ts', 'docs/notes.md']);
 
-    assert.throws(() => readConfig('{"modules": []}', 'x'), /at least one module/);
+    assert.throws(() => readConfig('{"level": 2}', 'x'), /must be a list/);
     assert.throws(() => readConfig('{"modules": [{"id": "core-api", "name": "A", "paths": ["a/**"]}]}', 'x'), /short id/);
     assert.throws(() => readConfig('{"role": "tester", "modules": [{"id": "a", "name": "A", "paths": ["a/**"]}]}', 'x'), /role/);
     const withField = (field) => () => readConfig(JSON.stringify({ ...field, modules: [{ id: 'a', name: 'A', paths: ['a/**'] }] }), 'x');

@@ -82,6 +82,15 @@ const pastLines = (past, stop) => [
   ...(past.length > MOST_MODULES ? [`- and ${past.length - MOST_MODULES} more: \`tools/modules.mjs\` lists them`] : []),
 ];
 
+/** A new project: no module yet, and once there is code, a word that it can be cut. */
+const uncutLines = (files) => [
+  '## Modules (rule 4)',
+  '',
+  files === 0
+    ? 'None yet: there is no code to cut.'
+    : `None yet, and ${files} files belong to none. Once a first feature works, tell the lead that the modules can be cut: they start \`/gabor-code:adopt\` again for it.`,
+];
+
 const selfTest = () => {
   const method = '# M\n\n## The rules\n\n### 1. One\n\na\n\n### 2. Two\n\nb\n- c\n\n### 12. Twelve\n\nd\n\n## Roles\n\ne\n';
   assert.deepEqual(cutRules(method, [1, 12]), ['### 1. One\n\na', '### 12. Twelve\n\nd']);
@@ -101,6 +110,8 @@ const selfTest = () => {
   assert.match(said, /every file is written in German/);
   assert.match(said, /at level 2\. This version of the plugin enforces nothing/);
   assert.match(pastLines(many, 200).at(-1), /and 25 more/);
+  assert.match(uncutLines(0).at(-1), /no code to cut/);
+  assert.match(uncutLines(3).at(-1), /3 files belong to none/);
   console.log('session-start.mjs self-test passed.');
 };
 
@@ -120,10 +131,9 @@ const main = async () => {
     process.chdir(git('rev-parse', '--show-toplevel').trim());
     const config = readConfig(JSON.stringify(raw), configPath);
     // shortcut: walks the whole history at every start; cache by HEAD if a large repository makes the start slow.
-    const past = measure(config, false)
-      .modules.filter((module) => module.due * 100 >= config.thresholds.warn)
-      .sort((a, b) => b.due - a.due);
-    out.push(...pastLines(past, config.thresholds.stop));
+    const { modules, unclaimed } = measure(config, false);
+    const past = modules.filter((module) => module.due * 100 >= config.thresholds.warn).sort((a, b) => b.due - a.due);
+    out.push(...(modules.length === 0 ? uncutLines(unclaimed.length) : pastLines(past, config.thresholds.stop)));
   } catch (error) {
     out.push(`(session-start: ${error.message.split('\n')[0]})`);
   }

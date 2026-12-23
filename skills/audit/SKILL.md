@@ -49,6 +49,8 @@ folder exists.
 - **With a configuration**: run the script with `--unclaimed`. Each file it
   lists is given a module: propose the pattern changes, and once the lead
   approves them, they go into `.claude/method.json` with the audit's commit.
+  Where `modules` is still empty (a project adopted before it had code), say that
+  `/gabor-code:adopt` cuts the modules first, and stop.
 - **Without one** (level 1), draft it as `<output folder>/method.json`:
   - an existing map in the repository (a document that cuts the code into
     modules, or a script that assigns files to them) is used as it is: the same

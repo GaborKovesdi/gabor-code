@@ -648,7 +648,8 @@ The method is the same everywhere. What differs per project is data:
 - **Any project starts with `/adopt`.** In a new one there is nothing to keep,
   so it creates: the `CLAUDE.md` skeleton, the configuration, the documents,
   and at level 3 the hooks, after asking for the spoken language and the check
-  commands. The first modules are cut when there is code to cut.
+  commands. The rules hold from then on. The first modules are cut when there is
+  code to cut, by `/adopt` again; until then their list is empty.
 - **An existing project** at level 2: map first (cut the modules, place every
   file), then the ratchet at today's counts, an empty list, and a register with
   the few points that are obviously expensive. Then review the riskiest module

@@ -27,8 +27,12 @@ What the lead asked for: $ARGUMENTS
 - **`.claude/method.json` exists** with `level` 2 or more: the project has
   adopted the method, so this is an update. Go to [Updating](#updating-an-adopted-project)
   and follow only that.
-- **The project has no code of its own yet**: the modules are cut when there is
-  code to cut (METHOD, "Starting"). Say so, and stop.
+- **The folder is no git repository**: the method lives in its commits. Offer
+  `git init`, and stop if the lead does not want it.
+- **The project has no code of its own yet** (an empty folder, or only a readme,
+  a licence and settings): it is a *new project*. The rules hold from its first
+  commit, and the modules are cut when there is code to cut (METHOD, "Starting").
+  Tell the lead so, and follow the steps with what each says for a new project.
 
 **Done when** none of these stopped the adoption.
 
@@ -67,6 +71,9 @@ What the project already has, each with its path:
   system's temporary directory): its `method.json`, its reports, its proposed
   critical paths.
 
+In a new project most of it is missing: look all the same, since a `CLAUDE.md` or
+settings may be there before the code.
+
 **Done when** each item has been looked for, and found or not.
 
 ## 4. The plan, as a report
@@ -94,6 +101,9 @@ available.
 
 ## 5. The map
 
+**In a new project, skip this step**: nothing is cut in advance, from a plan or a
+guess.
+
 - **An earlier audit's draft**: start from its modules; run
   `modules.mjs --config <draft> --unclaimed` and correct the patterns for the
   files added since, until it lists nothing.
@@ -115,7 +125,8 @@ Item by item from the plan, and the agents (`agents` in the configuration: how
 many review agents at once and on which model, how many refactoring lenses; the
 defaults are 4 on `sonnet`, and 4). Nothing is written before this.
 
-Then where the counting starts (`since`). Run `modules.mjs --config <draft>` and
+Then where the counting starts (`since`); in a new project nothing is set, and the
+whole history counts. Run `modules.mjs --config <draft>` and
 recommend one: the last commit that reviewed or cleaned up the whole codebase,
 if there was one; the current commit, where the whole history leaves most
 modules past the warning line, saying that the decay before it is then not
@@ -142,6 +153,8 @@ once it is there, so the project is never left half changed.
 - **`.claude/method.json`**: `level: 2`, `language`, `fileLanguage` when it is not
   English, `role`, `agents`, `since` when step 6 settled on one, `documents` for each part kept under another path, `include`,
   `exclude` and `modules` from the map. Check it with `modules.mjs --unclaimed`.
+  In a new project, `"modules": []` and `"exclude": ["**/*.md"]`, so that the
+  documents are not taken for code, and no `include`: the map sets both later.
 - **The list**, when created:
 
   ```markdown
@@ -162,7 +175,8 @@ once it is there, so the project is never left half changed.
   METHOD rule 3, their reports copied into the reviews folder.
 - **The map**, when created: `# Functional map`, then one row per module:
   `| ID | Module | Covers | Entry points | Latest review |`, the last cell
-  linking the report when there is one, `none` otherwise.
+  linking the report when there is one, `none` otherwise. In a new project, the
+  table's heading alone.
 - **The register**, when created: `# Critical paths`, then one
   `### CP-NN · <title>` per point the lead approved (an earlier audit's
   proposals, or the few places obviously costly to get wrong), each with
@@ -182,7 +196,8 @@ Then one commit, staged by path, the message written to a file:
 "The project follows the method at level 2: …". No push.
 
 **Done when** the commit holds every file the lead approved, and
-`modules.mjs` prints the modules from the new configuration.
+`modules.mjs` prints the modules from the new configuration, or in a new project
+that there are none yet.
 
 ## 8. Tell
 
@@ -192,12 +207,17 @@ modules past the warning line; which module is the most due, and that `/audit`
 reviews it (the riskiest first, METHOD "Starting"). One revert of the commit
 undoes the adoption.
 
+In a new project, instead of the modules: that the rules hold from the next
+session on, and that once a first feature works, `/gabor-code:adopt` again cuts
+the modules. Until then `/audit` and the blueprint have nothing to work on.
+
 ## Updating an adopted project
 
 A new version of the plugin brings its skills, hook and rules by itself. What it
 cannot reach is what was written into the project. This step brings that along,
 and changes nothing the lead has not approved. The inventory, the map and the
-questions of the steps above are not repeated.
+questions of the steps above are not repeated, except the map of a project adopted
+before it had code.
 
 1. **Compare, read only**, with the installed version:
    - **the configuration**: run `modules.mjs --unclaimed`. An error names a value or a field
@@ -207,13 +227,18 @@ questions of the steps above are not repeated.
      is not described there is *unknown*. If the error is about a value the
      documentation does describe, the plugin loaded is older than the
      project's configuration: say so, and stop;
+   - **the modules, when the list is empty**: with no code yet, that is as it should
+     be. With code, *cut the modules* is one of the differences: once the lead
+     agrees, step 5 is followed as for any project, `include` and `exclude` set anew
+     by its map, and the modules it approves go into the configuration and the map
+     document;
    - **the state documents** that `documents` names, or the defaults: each one
      exists, and has the headings and the line shapes of step 7 and METHOD rules 3
      and 7, which the blueprint reads;
    - **`CLAUDE.md`**: its section on the method names the level, the role and the
      paths the configuration has.
 
-   **Done when** each of the three has been compared.
+   **Done when** each of them has been compared.
 2. **Show the differences**, one row each: what it is, what the project has, what
    this version expects, what happens if it stays as it is, and a proposal. A role
    given above that differs from the configuration's is one of them, in both the

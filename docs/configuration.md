@@ -93,7 +93,9 @@ of the plugin that use them (README, Status).
   names the module whose chapter covers it in `chapter`: its refactoring is
   counted on its own, its documentation with that module's (`--docs`), so a
   change to it brings that chapter closer to due. That module cannot have a
-  `chapter` itself.
+  `chapter` itself. In a new project the list is empty, `[]`, until there is code
+  to cut: nothing is counted, and each session is told how many files belong to no
+  module yet.
 
 ## How a file finds its module
 
